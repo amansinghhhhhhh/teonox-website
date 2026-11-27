@@ -153,6 +153,13 @@ async function writePage(distDir, routePath, html) {
   return path.join(outDir, 'index.html');
 }
 
+function writeNormalizedIfChanged(filePath, content) {
+  const normalized = (value) => value.replace(/\r\n/g, '\n');
+  if (!fs.existsSync(filePath) || normalized(fs.readFileSync(filePath, 'utf8')) !== normalized(content)) {
+    fs.writeFileSync(filePath, content, 'utf-8');
+  }
+}
+
 // ─── Marketing Uncovered standalone landing page ────────────────────
 // Source of truth lives at designer/marketing-uncovered/. The incoming
 // index.html is stored as marketing-uncovered.html so it can never shadow
@@ -248,15 +255,22 @@ function writeMarketingUncoveredPage(distDir, googleProfileSchema) {
   const css = rewriteMarketingCssPaths(fs.readFileSync(sourceCssPath, 'utf-8'));
   const js = rewriteMarketingJsPaths(fs.readFileSync(sourceJsPath, 'utf-8'));
 
+  const publicOutDir = path.resolve(__dirname, '..', 'public', 'marketing-uncovered');
   const outputRoots = [
-    path.resolve(__dirname, '..', 'public', 'marketing-uncovered'),
+    publicOutDir,
     path.join(distDir, 'marketing-uncovered'),
   ];
 
   for (const outDir of outputRoots) {
     fs.mkdirSync(path.join(outDir, 'css'), { recursive: true });
     fs.mkdirSync(path.join(outDir, 'js'), { recursive: true });
-    fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf-8');
+    if (outDir === publicOutDir) {
+      // .gitattributes normalizes this tracked file to LF; avoid rewriting it
+      // when only generated CRLF/LF differences are present.
+      writeNormalizedIfChanged(path.join(outDir, 'index.html'), html);
+    } else {
+      fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf-8');
+    }
     fs.writeFileSync(path.join(outDir, 'css', 'style.css'), css, 'utf-8');
     fs.writeFileSync(path.join(outDir, 'js', 'main.js'), js, 'utf-8');
     if (fs.existsSync(sourceMediaDir)) {

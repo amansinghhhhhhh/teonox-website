@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && node scripts/prerender.cjs && node scripts/generate-sitemap.cjs && node scripts/build-webinar.cjs && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs && node scripts/verify-seo-guardrails.cjs",
-    "build:static": "vite build && node scripts/prerender.cjs && node scripts/generate-sitemap.cjs && node scripts/build-webinar.cjs",
+    "build": "vite build && node scripts/prerender.cjs && node scripts/generate-sitemap.cjs && node scripts/verify-sitemap.cjs && node scripts/build-webinar.cjs && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs && node scripts/verify-seo-guardrails.cjs",
+    "build:static": "vite build && node scripts/prerender.cjs && node scripts/generate-sitemap.cjs && node scripts/verify-sitemap.cjs && node scripts/build-webinar.cjs",
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "sitemap:dates": "node scripts/update-page-lastmod.cjs",
+    "sitemap:check": "node scripts/update-page-lastmod.cjs --check",
     "postinstall": "npm run build"
   },
   "dependencies": {

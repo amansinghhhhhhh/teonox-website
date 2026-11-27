@@ -43,28 +43,20 @@ app.use((req, res, next) => {
   next();
 });
 
-// ─── Dynamic Sitemap ───────────────────────────────────────────────
-// Generates sitemap.xml on-the-fly from live WordPress data.
-// No build/push needed — updates automatically when blogs are added/removed.
 const BASE_URL = 'https://teonox.com';
 const CMS_BASE = 'https://cms.teonox.com/index.php?rest_route=/wp/v2';
 // Correct REST base used for Rank Math programme metadata. The legacy
 // index.php?rest_route= URL above now redirects to the public blog HTML.
 const CMS_PROGRAM_REST_BASE = 'https://cms.teonox.com/wp-json/wp/v2/program';
-const PROGRAM_IDS = [
-  'business-digital-marketing-with-ai',
-  'performance-marketing',
-  'seo-specialization',
-  'social-media-marketing',
-];
 import routes from "./src/routes.json";
 export const STATIC_ROUTES = routes;
 
-const STATIC_PAGES = STATIC_ROUTES.map((r) => ({ path: r.path, priority: r.priority, changefreq: r.changefreq }));
+const VISIBLE_ROUTES = STATIC_ROUTES.filter((r) => (r as any).sitemap !== false);
+const STATIC_PAGES = VISIBLE_ROUTES.map((r) => ({ path: r.path, priority: r.priority, changefreq: r.changefreq }));
 
 async function fetchLiveBlogSlugs(): Promise<Array<{ slug: string; lastmod: string }>> {
   try {
-    const res = await fetch(`${CMS_BASE}/posts&_fields=slug,date&per_page=100&_cb=${Date.now()}`);
+    const res = await fetch(`https://cms.teonox.com/wp-json/wp/v2/posts?_fields=slug,modified_gmt&per_page=100&_cb=${Date.now()}`);
     if (!res.ok) return [];
     const type = (res.headers.get('content-type') || '').toLowerCase();
     if (!type.includes('application/json')) return [];
@@ -73,9 +65,25 @@ async function fetchLiveBlogSlugs(): Promise<Array<{ slug: string; lastmod: stri
     return posts
       .map((p: any) => ({
         slug: String(p.slug || ''),
-        lastmod: p.date ? p.date.split('T')[0] : new Date().toISOString().split('T')[0],
+        lastmod: p.modified_gmt ? String(p.modified_gmt).replace(' ', 'T') + 'Z' : '',
       }))
       .filter((p) => p.slug);
+  } catch {
+    return [];
+  }
+}
+
+async function fetchLiveProgramSlugs(): Promise<string[]> {
+  try {
+    const res = await fetch(`${CMS_PROGRAM_REST_BASE}?_fields=slug&per_page=100`);
+    if (!res.ok) return [];
+    const type = (res.headers.get('content-type') || '').toLowerCase();
+    if (!type.includes('application/json')) return [];
+    const programs = await res.json();
+    if (!Array.isArray(programs)) return [];
+    return programs
+      .map((p: any) => String(p.slug || ''))
+      .filter((slug) => slug);
   } catch {
     return [];
   }
@@ -91,9 +99,21 @@ function buildSitemapUrl(loc: string, lastmod: string, changefreq: string, prior
 // ─── Dynamic Sitemap HTML ──────────────────────────────────────────
 app.get('/sitemap.html', async (_req, res) => {
   const blogs = await fetchLiveBlogSlugs();
-  const blogLinks = blogs.map((p) => `<li><a href="${BASE_URL}/blog/${p.slug}">${BASE_URL}/blog/${p.slug}</a></li>`).join('\n');
-  const programLinks = PROGRAM_IDS.map((id) => `<li><a href="${BASE_URL}/programmes/${id}">${BASE_URL}/programmes/${id}</a></li>`).join('\n');
-  const pageLinks = STATIC_PAGES.map((p) => `<li><a href="${BASE_URL}${p.path}">${BASE_URL}${p.path}</a></li>`).join('\n');
+  const blogSlugs = [...new Set(blogs.map((p) => p.slug))];
+  const blogLinks = blogSlugs.map((slug) => `<li><a href="${BASE_URL}/blog/${slug}">${BASE_URL}/blog/${slug}</a></li>`).join('\n');
+  const liveProgramSlugs = await fetchLiveProgramSlugs();
+  const staticProgramSlugs = VISIBLE_ROUTES
+    .map((r) => r.path)
+    .filter((path) => path.startsWith('/programmes/'))
+    .map((path) => path.slice('/programmes/'.length));
+  const programSlugs = [...new Set([...liveProgramSlugs, ...staticProgramSlugs])];
+  const programLinks = programSlugs.map((slug) => `<li><a href="${BASE_URL}/programmes/${slug}">${BASE_URL}/programmes/${slug}</a></li>`).join('\n');
+  const pageLinks = STATIC_PAGES
+    .filter((p) => !p.path.startsWith('/programmes/'))
+    .map((p) => {
+      const loc = BASE_URL + (p.path === '/' ? '' : p.path);
+      return `<li><a href="${loc}">${loc}</a></li>`;
+    }).join('\n');
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -118,7 +138,7 @@ app.get('/sitemap.html', async (_req, res) => {
   <p><a href="${BASE_URL}/sitemap.xml">Download XML Sitemap</a></p>
   <div class="section"><h2>Main Pages</h2><ul>${pageLinks}</ul></div>
   <div class="section"><h2>Programmes</h2><ul>${programLinks}</ul></div>
-  <div class="section"><h2>Blog Posts (${blogs.length} live)</h2><ul>${blogLinks.length > 0 ? blogLinks : '<li>No blog posts found</li>'}</ul></div>
+  <div class="section"><h2>Blog Posts (${blogSlugs.length} live)</h2><ul>${blogLinks.length > 0 ? blogLinks : '<li>No blog posts found</li>'}</ul></div>
 </body>
 </html>`;
 
@@ -251,11 +271,19 @@ const META_MAP: Record<string, RouteMeta> = {
     title: 'Registration Successful | Career Unlocked',
     description: 'You have successfully registered for the Career Unlocked webinar.',
     canonical: '/career-unlocked/thank-you',
+    robots: 'noindex, nofollow',
   },
   '/thank-you': {
     title: 'Thank You | TEONOX',
     description: 'Thank you for contacting TEONOX. Our team will reach out shortly.',
     canonical: '/thank-you',
+    robots: 'noindex, nofollow',
+  },
+  '/404': {
+    title: 'Page Not Found | TEONOX',
+    description: "The page you're looking for doesn't exist or has been moved.",
+    canonical: '/404',
+    robots: 'noindex, nofollow',
   },
   '/terms-and-conditions': {
     title: 'Terms & Conditions | TEONOX',
