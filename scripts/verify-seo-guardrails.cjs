@@ -10,6 +10,11 @@ const DIST = path.join(ROOT, 'dist');
 const GA_ID = 'G-YZ0K65RBRD';
 const GA_LOADER = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
 const GA_CONFIG = `gtag('config', '${GA_ID}')`;
+const META_PIXEL_ID = '2960469077709298';
+const META_LOADER = 'https://connect.facebook.net/en_US/fbevents.js';
+const META_INIT = `fbq('init', '${META_PIXEL_ID}')`;
+const META_PAGE_VIEW = `fbq('track', 'PageView')`;
+const META_NOSCRIPT = `https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`;
 const failures = [];
 
 function fail(message) {
@@ -46,6 +51,14 @@ function expectExactlyOnce(relativePath, text, needle, label) {
   if (actual !== 1) {
     fail(`${label}: ${relativePath} has ${actual} occurrence(s) of ${JSON.stringify(needle)}; expected exactly 1`);
   }
+}
+
+function expectMetaPixel(relativePath, html) {
+  if (html == null) return;
+  expectExactlyOnce(relativePath, html, META_LOADER, 'Meta Pixel loader');
+  expectExactlyOnce(relativePath, html, META_INIT, 'Meta Pixel init');
+  expectExactlyOnce(relativePath, html, META_PAGE_VIEW, 'Meta Pixel PageView');
+  expectExactlyOnce(relativePath, html, META_NOSCRIPT, 'Meta Pixel noscript');
 }
 
 function checkSourcePatterns(relativePath, patterns) {
@@ -105,6 +118,27 @@ expectExactlyOnce('dist/index.html', distIndexHtml, GA_CONFIG, 'GA4 config (buil
 for (const page of blogPages) {
   expectExactlyOnce(page.relativePath, page.html, GA_LOADER, 'GA4 loader (prerendered blog)');
   expectExactlyOnce(page.relativePath, page.html, GA_CONFIG, 'GA4 config (prerendered blog)');
+}
+
+// ─── 1b. Meta Pixel (all SPA routes, prerendered pages, static landers) ──
+expectMetaPixel('index.html', sourceIndexHtml);
+expectMetaPixel('dist/index.html', distIndexHtml);
+for (const page of blogPages) {
+  expectMetaPixel(page.relativePath, page.html);
+}
+
+const metaPixelPages = [
+  'designer/marketing-uncovered/marketing-uncovered.html',
+  'public/marketing-uncovered/index.html',
+  'dist/marketing-uncovered/index.html',
+  'webinar-source/index.html',
+  'dist/webinar.html',
+  'dist/webinar-assets/index.html',
+  'public/online-programme/index.html',
+  'dist/online-programme/index.html',
+];
+for (const relativePath of metaPixelPages) {
+  expectMetaPixel(relativePath, read(relativePath));
 }
 
 // ─── 2. Canonical LocalBusiness + report JSON-LD ─────────────────────
@@ -306,5 +340,5 @@ if (failures.length > 0) {
 
 console.log(
   `SEO/analytics guardrails OK: ${blogPages.length} prerendered blog page(s), ` +
-  `${auditEntries.length} audit schema(s), GA4 ${GA_ID}.`,
+  `${auditEntries.length} audit schema(s), GA4 ${GA_ID}, Meta Pixel ${META_PIXEL_ID}.`,
 );

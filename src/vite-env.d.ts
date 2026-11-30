@@ -36,6 +36,16 @@ declare module '*.svg' {
   export default value;
 }
 
+type MetaPixelFbq = ((...args: unknown[]) => void) & {
+  callMethod?: (...args: unknown[]) => void;
+  queue?: unknown[][];
+  push?: MetaPixelFbq;
+  loaded?: boolean;
+  version?: string;
+};
+
 interface Window {
   dataLayer: unknown[][];
+  fbq?: MetaPixelFbq;
+  _fbq?: MetaPixelFbq;
 }

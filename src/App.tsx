@@ -4,6 +4,7 @@ import { Hero } from './components/Hero';
 import { TeonoxStorySections } from './components/TeonoxStorySections';
 import { LearningMethodologySection } from './components/LearningMethodologySection';
 import { trackPageView } from './utils/analytics';
+import { trackMetaPageView } from './utils/metaPixel';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { ToolsSection } from './components/ToolsSection';
 import { ProgramsSection } from './components/ProgramsSection';
@@ -359,6 +360,7 @@ export default function App() {
       }
 
       trackPageView(url);
+      trackMetaPageView(url);
 
       // Reset chunk-load retry flag after successful navigation
       window.sessionStorage.setItem('page_has_been_refreshed', 'false');
@@ -416,6 +418,7 @@ export default function App() {
       } else if (opts?.scroll !== false) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         trackPageView(window.location.pathname);
+        trackMetaPageView(window.location.pathname);
       }
     },
     [loadBlogPost],
