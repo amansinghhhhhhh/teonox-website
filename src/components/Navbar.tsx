@@ -15,14 +15,37 @@ export function Navbar({ onEnquireClick, activeSection, onNavigate }: NavbarProp
   // Defer scroll listener until after initial paint to free the main thread
   // during mobile Lighthouse render pass.
   useEffect(() => {
-    const handle = requestIdleCallback(() => {
+    let removeScroll: (() => void) | undefined;
+    const ric =
+      typeof window.requestIdleCallback === 'function'
+        ? window.requestIdleCallback.bind(window)
+        : undefined;
+    const cic =
+      typeof window.cancelIdleCallback === 'function'
+        ? window.cancelIdleCallback.bind(window)
+        : undefined;
+
+    const start = () => {
       const handleScroll = () => {
         setScrolled(window.scrollY > 30);
       };
-      window.addEventListener('scroll', handleScroll);
-      return () => window.removeEventListener('scroll', handleScroll);
-    });
-    return () => cancelIdleCallback(handle);
+      window.addEventListener('scroll', handleScroll, { passive: true });
+      removeScroll = () => window.removeEventListener('scroll', handleScroll);
+    };
+
+    if (ric && cic) {
+      const handle = ric(start);
+      return () => {
+        cic(handle);
+        removeScroll?.();
+      };
+    }
+
+    const handle = window.setTimeout(start, 1);
+    return () => {
+      window.clearTimeout(handle);
+      removeScroll?.();
+    };
   }, []);
 
   const navItems = [

@@ -173,6 +173,29 @@
         <span style="font-family: 'Sora', sans-serif; font-weight: 800; color: #201A17;">with Assured Placement</span>
       </h1>
     </div>
+    <script>
+      (function () {
+        if (typeof window.requestIdleCallback !== 'function') {
+          window.requestIdleCallback = function (cb, opts) {
+            var delay = opts && typeof opts.timeout === 'number' ? Math.min(opts.timeout, 50) : 1;
+            return window.setTimeout(function () {
+              var start = Date.now();
+              cb({
+                didTimeout: delay > 1,
+                timeRemaining: function () {
+                  return Math.max(0, 50 - (Date.now() - start));
+                }
+              });
+            }, delay);
+          };
+        }
+        if (typeof window.cancelIdleCallback !== 'function') {
+          window.cancelIdleCallback = function (id) {
+            window.clearTimeout(id);
+          };
+        }
+      })();
+    </script>
     <script type="module" defer src="/src/main.tsx"></script>
   </body>
 </html>

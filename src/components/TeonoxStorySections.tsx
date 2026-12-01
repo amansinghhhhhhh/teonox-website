@@ -32,8 +32,22 @@ export function TeonoxStorySections({ onNavigate }: TeonoxStorySectionsProps) {
   // so the main thread stays free during Lighthouse's mobile render pass.
   const [isHydrated, setIsHydrated] = useState(false);
   useEffect(() => {
-    const handle = requestIdleCallback(() => setIsHydrated(true));
-    return () => cancelIdleCallback(handle);
+    const ric =
+      typeof window.requestIdleCallback === 'function'
+        ? window.requestIdleCallback.bind(window)
+        : undefined;
+    const cic =
+      typeof window.cancelIdleCallback === 'function'
+        ? window.cancelIdleCallback.bind(window)
+        : undefined;
+
+    if (ric && cic) {
+      const handle = ric(() => setIsHydrated(true));
+      return () => cic(handle);
+    }
+
+    const handle = window.setTimeout(() => setIsHydrated(true), 1);
+    return () => window.clearTimeout(handle);
   }, []);
 
   // Mouse movement parallax state for 3D card tilt
