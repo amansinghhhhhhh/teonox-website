@@ -620,7 +620,7 @@ export default function App() {
               jsonLd={{
                 '@context': 'https://schema.org',
                 '@graph': [
-                  auditSchemas.homepage.organization,
+                  auditSchemas.homepage.organizationRef,
                   auditSchemas.homepage.website,
                   auditSchemas.homepage.webpage,
                   {

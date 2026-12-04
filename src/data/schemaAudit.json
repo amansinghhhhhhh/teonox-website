@@ -1,31 +1,6 @@
 {
   "homepage": {
-    "organization": {
-      "@type": ["EducationalOrganization"],
-      "@id": "https://teonox.com/#organization",
-      "name": "Teonox",
-      "url": "https://teonox.com/",
-      "logo": "https://teonox.com/assets/teonox_logo_header-B9pBbkhl.svg",
-      "image": "https://teonox.com/assets/what-is-teonox-DHE0MN1_.webp",
-      "description": "AI automation and digital marketing courses in Pune with placement support for students, graduates and career switchers.",
-      "telephone": "9890004828",
-      "email": "info@teonox.com",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "Office No. 13, 4th Floor, Revolution Mall, Kothrud, Pune",
-        "addressLocality": "Pune",
-        "addressRegion": "Maharashtra",
-        "postalCode": "411038",
-        "addressCountry": "IN"
-      },
-      "areaServed": "Pune",
-      "sameAs": [
-        "https://www.linkedin.com/company/teonox",
-        "https://www.instagram.com/teonoxofficial",
-        "https://www.facebook.com/teonoxofficial",
-        "https://www.youtube.com/@teonoxofficial"
-      ]
-    },
+    "organizationRef": { "@id": "https://teonox.com/#organization" },
     "website": {
       "@type": "WebSite",
       "@id": "https://teonox.com/#website",

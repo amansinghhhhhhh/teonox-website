@@ -141,12 +141,12 @@ for (const relativePath of metaPixelPages) {
   expectMetaPixel(relativePath, read(relativePath));
 }
 
-// ─── 2. Canonical LocalBusiness + report JSON-LD ─────────────────────
-const GOOGLE_PROFILE_PATTERN = /<script type="application\/ld\+json">((?:(?!<\/script>)[\s\S])*?"@type":\s*"LocalBusiness"(?:(?!<\/script>)[\s\S])*?)<\/script>/;
+// ─── 2. Canonical organization + report JSON-LD ─────────────────────
+const GOOGLE_PROFILE_PATTERN = /<script\b(?=[^>]*\btype=["']application\/ld\+json["'])(?=[^>]*\bdata-schema-id=["']organization["'])[^>]*>((?:(?!<\/script>)[\s\S])*?)<\/script>/;
 const profileMatch = sourceIndexHtml ? sourceIndexHtml.match(GOOGLE_PROFILE_PATTERN) : null;
 
 if (!profileMatch) {
-  fail('Canonical LocalBusiness JSON-LD block not found in index.html');
+  fail('Canonical organization JSON-LD block not found in index.html');
 } else {
   const canonicalBlock = profileMatch[0];
   const jsonText = canonicalBlock
@@ -154,16 +154,38 @@ if (!profileMatch) {
     .replace(/<\/script>$/, '');
   try {
     const parsed = JSON.parse(jsonText);
-    if (parsed['@type'] !== 'LocalBusiness') {
-      fail('Canonical JSON-LD block in index.html is not LocalBusiness');
+    const types = Array.isArray(parsed['@type']) ? parsed['@type'] : [parsed['@type']];
+    for (const requiredType of ['EducationalOrganization', 'LocalBusiness']) {
+      if (!types.includes(requiredType)) {
+        fail(`Canonical JSON-LD block in index.html is missing @type ${requiredType}`);
+      }
+    }
+    if (parsed['@id'] !== 'https://teonox.com/#organization') {
+      fail(`Canonical JSON-LD @id must be https://teonox.com/#organization; found ${JSON.stringify(parsed['@id'])}`);
+    }
+    if (JSON.stringify(parsed).includes('http://teonox.com')) {
+      fail('Canonical JSON-LD block in index.html still contains an insecure http://teonox.com URL');
     }
   } catch (error) {
-    fail(`Canonical LocalBusiness JSON-LD in index.html is invalid JSON: ${error.message}`);
+    fail(`Canonical organization JSON-LD in index.html is invalid JSON: ${error.message}`);
   }
 
-  expectExactlyOnce('dist/index.html', distIndexHtml, canonicalBlock, 'canonical LocalBusiness JSON-LD');
+  expectExactlyOnce('dist/index.html', distIndexHtml, canonicalBlock, 'canonical organization JSON-LD');
   for (const page of blogPages) {
-    expectExactlyOnce(page.relativePath, page.html, canonicalBlock, 'canonical LocalBusiness JSON-LD');
+    expectExactlyOnce(page.relativePath, page.html, canonicalBlock, 'canonical organization JSON-LD');
+  }
+}
+
+if (distIndexHtml) {
+  const orgNodes = extractJsonLdBlocks(distIndexHtml).filter((block) => {
+    try {
+      return JSON.parse(block.json)['@id'] === 'https://teonox.com/#organization';
+    } catch {
+      return false;
+    }
+  });
+  if (orgNodes.length !== 1) {
+    fail(`dist/index.html: expected exactly one JSON-LD node with @id https://teonox.com/#organization; found ${orgNodes.length}`);
   }
 }
 
@@ -174,7 +196,7 @@ if (marketingUncoveredHtml != null) {
   expectExactlyOnce(marketingUncoveredRelativePath, marketingUncoveredHtml, GA_LOADER, 'GA4 loader (marketing-uncovered)');
   expectExactlyOnce(marketingUncoveredRelativePath, marketingUncoveredHtml, GA_CONFIG, 'GA4 config (marketing-uncovered)');
   if (profileMatch) {
-    expectExactlyOnce(marketingUncoveredRelativePath, marketingUncoveredHtml, profileMatch[0], 'canonical LocalBusiness JSON-LD (marketing-uncovered)');
+    expectExactlyOnce(marketingUncoveredRelativePath, marketingUncoveredHtml, profileMatch[0], 'canonical organization JSON-LD (marketing-uncovered)');
   }
   if (!marketingUncoveredHtml.includes('rel="canonical" href="https://teonox.com/marketing-uncovered"')) {
     fail(`${marketingUncoveredRelativePath}: missing canonical https://teonox.com/marketing-uncovered`);
@@ -197,6 +219,26 @@ if (auditSource != null) {
     audit = JSON.parse(auditSource);
   } catch (error) {
     fail(`src/data/schemaAudit.json is invalid JSON: ${error.message}`);
+  }
+}
+
+if (audit && audit.homepage) {
+  if (audit.homepage.organization) {
+    fail('src/data/schemaAudit.json: homepage.organization must be replaced by homepage.organizationRef');
+  }
+  if (!audit.homepage.organizationRef || audit.homepage.organizationRef['@id'] !== 'https://teonox.com/#organization') {
+    fail('src/data/schemaAudit.json: homepage.organizationRef must reference https://teonox.com/#organization');
+  }
+}
+
+for (const sourcePath of ['src/App.tsx', 'src/components/ContactPage.tsx']) {
+  const source = read(sourcePath);
+  if (source == null) continue;
+  if (/auditSchemas\.homepage\.organization(?!Ref)/.test(source)) {
+    fail(`${sourcePath}: must reference homepage.organizationRef, not re-emit homepage.organization`);
+  }
+  if (!/auditSchemas\.homepage\.organizationRef/.test(source)) {
+    fail(`${sourcePath}: missing auditSchemas.homepage.organizationRef reference`);
   }
 }
 

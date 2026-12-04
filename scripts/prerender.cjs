@@ -64,22 +64,24 @@ function injectMeta(htmlTemplate, meta) {
     .replace(/<title>[^<]*<\/title>/i, metaBlock);
 }
 
-// ─── Google Profile JSON-LD ────────────────────────────────────────
-// The SEO team's schema lives verbatim in index.html. Read it from there so
-// the exact values (including full hyperlink targets) are used everywhere.
-// Tempered pattern: never crosses a </script> boundary, so a later injected
-// schema block cannot be swallowed while normalizing the canonical block.
-const GOOGLE_PROFILE_PATTERN = /<script type="application\/ld\+json">((?:(?!<\/script>)[\s\S])*?"@type":\s*"LocalBusiness"(?:(?!<\/script>)[\s\S])*?)<\/script>/;
+// ─── Canonical organization JSON-LD ────────────────────────────────
+// The canonical organization entity lives verbatim in index.html. Read it from
+// there so the exact values (including full hyperlink targets) are used
+// everywhere. It is anchored on a stable data-schema-id marker rather than
+// @type, because @type is now an array. Tempered pattern: never crosses a
+// </script> boundary, so a later injected schema block cannot be swallowed
+// while normalizing the canonical block.
+const GOOGLE_PROFILE_PATTERN = /<script\b(?=[^>]*\btype=["']application\/ld\+json["'])(?=[^>]*\bdata-schema-id=["']organization["'])[^>]*>((?:(?!<\/script>)[\s\S])*?)<\/script>/;
 
 function getGoogleProfileSchema() {
   const sourcePath = path.resolve(__dirname, '..', 'index.html');
   const source = fs.readFileSync(sourcePath, 'utf-8');
   const match = source.match(GOOGLE_PROFILE_PATTERN);
   if (!match) {
-    throw new Error('Google Profile JSON-LD block not found in index.html');
+    throw new Error('Canonical organization JSON-LD block not found in index.html');
   }
   const json = match[0]
-    .replace(/^<script type="application\/ld\+json">/, '')
+    .replace(/^<script\b[^>]*>/, '')
     .replace(/<\/script>$/, '');
   JSON.parse(json);
   return match[0];
@@ -94,7 +96,7 @@ function ensureGoogleProfileSchema(html, schemaBlock) {
 }
 
 // ─── Schema Report JSON-LD ─────────────────────────────────────────
-// Append report blocks after the canonical LocalBusiness schema. Each block
+// Append report blocks after the canonical organization schema. Each block
 // is marked so a rerun replaces it instead of creating duplicates.
 function injectSchemaBlock(html, schemaId, schema, source) {
   const sourceAttr = source ? ` data-schema-source="${escapeHtml(source)}"` : '';

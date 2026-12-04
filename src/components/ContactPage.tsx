@@ -159,7 +159,7 @@ export function ContactPage({ onEnquireClick }: ContactPageProps) {
           '@context': 'https://schema.org',
           '@graph': [
             auditSchemas.contact,
-            auditSchemas.homepage.organization,
+            auditSchemas.homepage.organizationRef,
             auditSchemas.homepage.website,
           ],
         }}
