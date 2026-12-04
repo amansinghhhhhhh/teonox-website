@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, WifiOff } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { SEO } from '../../components/SEO';
@@ -196,6 +196,7 @@ export function OnlineProgrammePage() {
   // Helmet is deliberately withheld until CMS SEO settles so the server-injected
   // tags stay authoritative on first paint (no stale-title flash / duplicates).
   const [programSeo, setProgramSeo] = useState<{ title: string; description: string } | null>(null);
+  const landingRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -416,14 +417,6 @@ export function OnlineProgrammePage() {
       setTimeout(() => startAutoScroll(id, 0.4), 1000);
     };
 
-    // --- Scroll Reveal (IntersectionObserver) ---
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) entry.target.classList.add('teonox-online-visible');
-      });
-    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-    document.querySelectorAll('.teonox-online-reveal').forEach(el => observer.observe(el));
-
     // --- Smooth Scroll: ONLY intercept # hash links inside .tl-landing-page ---
     document.querySelectorAll('.tl-landing-page a[href^="#"]').forEach(anchor => {
       anchor.addEventListener('click', function(e: Event) {
@@ -509,11 +502,77 @@ export function OnlineProgrammePage() {
       ['openApplyModal', 'closeApplyModal', 'toggleFaq', 'submitForm', 'downloadBrochure', 'playReel', 'togglePause', 'toggleMute', 'slideScroll'].forEach((key) => {
         if (w[key]) delete w[key];
       });
-      observer.disconnect();
       document.querySelectorAll('.teonox-online-slider-viewport').forEach(v => {
         (v as HTMLElement).style.cursor = '';
       });
       Object.keys(scrollAnimations).forEach(k => cancelAnimationFrame(scrollAnimations[k]));
+    };
+  }, []);
+
+  // Scroll reveal is intentionally separate from the mount effect above.
+  // React replaces the two `dangerouslySetInnerHTML` containers when the async
+  // SEO state settles, which detaches every reveal node observed at mount. If
+  // the observer keeps watching those orphaned nodes, no card ever receives
+  // `.teonox-online-visible` and the CSS leaves it at opacity:0. Re-scan on
+  // DOM mutations so the nodes actually in the document are observed.
+  useEffect(() => {
+    const root = landingRef.current;
+    if (!root) return;
+
+    const getCards = () => root.querySelectorAll<HTMLElement>('.teonox-online-reveal');
+    const revealAll = () => {
+      getCards().forEach((el) => el.classList.add('teonox-online-visible'));
+    };
+
+    if (
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      revealAll();
+      return;
+    }
+
+    const observed = new WeakSet<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('teonox-online-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+    let frame = 0;
+    const observeNewCards = () => {
+      frame = 0;
+      getCards().forEach((el) => {
+        if (observed.has(el)) return;
+        observed.add(el);
+        observer.observe(el);
+      });
+    };
+    const scheduleScan = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(observeNewCards);
+    };
+
+    // Only hide un-revealed cards once the observer is wired up; if this
+    // effect never runs, the CSS default keeps the content visible.
+    root.classList.add('teonox-online-reveal-ready');
+    observeNewCards();
+
+    // Keep observing cards created by later innerHTML swaps.
+    const mutations = new MutationObserver(scheduleScan);
+    mutations.observe(root, { childList: true, subtree: true });
+
+    // Last-resort guard: content must never stay permanently invisible.
+    const guard = window.setTimeout(revealAll, 10000);
+
+    return () => {
+      window.clearTimeout(guard);
+      if (frame) window.cancelAnimationFrame(frame);
+      mutations.disconnect();
+      observer.disconnect();
+      root.classList.remove('teonox-online-reveal-ready');
     };
   }, []);
 
@@ -528,7 +587,7 @@ export function OnlineProgrammePage() {
       )}
       <CourseSchema slug={ONLINE_PROGRAMME_SLUG} />
       <Navbar onEnquireClick={() => { if (typeof window !== 'undefined' && (window as any).openApplyModal) (window as any).openApplyModal(); }} activeSection="programmes" onNavigate={(path, label) => navigateTo(path)} />
-      <div className="tl-landing-page">
+      <div className="tl-landing-page" ref={landingRef}>
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
