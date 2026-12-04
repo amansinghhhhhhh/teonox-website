@@ -77,6 +77,7 @@ import heroImg from '../assets/images/career-outcomes/career_outcomes_hero.webp'
 import { SEO } from './SEO';
 import { BreadcrumbSchema } from './schema/BreadcrumbSchema';
 import { FAQSchema } from './schema/FAQSchema';
+import { CAREER_FAQS } from '../data/careerFaqs';
 import { EASE_OUT } from '../utils/easing';
 
 interface CareerOutcomesPageProps {
@@ -146,37 +147,8 @@ export function CareerOutcomesPage({ onEnquireClick, onExplorePrograms }: Career
   // Open FAQ index for Section 11 (single-open accordion)
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
-  // Frequently Asked Questions (Section 11)
-  const careerFaqs = [
-    {
-      q: "What is the best Career-oriented digital marketing course?",
-      a: "A Career-oriented digital marketing course in Pune should combine live projects, industry-recognised certification, and placement support, not just theory. TEONOX Digital Marketing course is built around practical, AI-integrated digital marketing training (SEO, paid ads, content, analytics) with hands-on projects and career guidance designed for students, fresh graduates, and working professionals looking to build job-ready skills.",
-    },
-    {
-      q: "Are there digital marketing courses with a job guarantee?",
-      a: "Most institutes that advertise \u201Cjob guarantee\u201D are referring to placement assistance, not a legal guarantee of employment. No course can guarantee a job, since hiring depends on the employer. TEONOX offers placement assistance and career support (resume help, interview prep, employer connections) alongside its Digital Marketing course in Pune, rather than an unconditional guarantee, so students get real support without misleading promises.",
-    },
-    {
-      q: "Which is the best digital marketing course with placement?",
-      a: "Leading digital marketing course with placement assistance in Pune is one that pairs a strong curriculum with an active placement cell and employer network. TEONOX course includes placement assistance as part of the programme, covering practical skills in AI-driven digital marketing, live campaigns, and portfolio-building so graduates are placement-ready.",
-    },
-    {
-      q: "What does a career-oriented digital marketing course typically include?",
-      a: "It typically includes core modules (SEO, SEM, social media, content marketing, and analytics), AI and automation tools, live projects, and career services like resume building and mock interviews. TEONOX structures its Pune-based programme this way specifically to prepare students for real job roles rather than just certification.",
-    },
-    {
-      q: "How long does a digital marketing course with placement support usually take?",
-      a: "Most placement-oriented digital marketing courses in Pune run a few months to under a year, depending on depth and specialisation.",
-    },
-    {
-      q: "Who should take a career-oriented digital marketing course?",
-      a: "It suits students, fresh graduates, working professionals looking to upskill, career switchers, and business owners wanting to run their own marketing. TEONOX Pune course is designed to serve all these groups with tracks that fit different starting points.",
-    },
-    {
-      q: "What makes a digital marketing course the best rather than simply the cheapest?",
-      a: "The \u201Cbest\u201D course is judged by placement outcomes, curriculum relevance (especially AI integration now), trainer expertise, and live project exposure \u2014 not just price. The course fee is one factor, but outcomes and support matter more for long-term career value.",
-    },
-  ];
+  // Frequently Asked Questions (Section 11) live in src/data/careerFaqs.ts
+  // so the visible accordion and JSON-LD share one source of truth.
 
   // Placement Process Steps
   const placementSteps = [
@@ -415,6 +387,7 @@ export function CareerOutcomesPage({ onEnquireClick, onExplorePrograms }: Career
         jsonLd={{
           '@context': 'https://schema.org',
           '@type': 'WebPage',
+          '@id': 'https://teonox.com/careers#webpage',
           name: 'Career Outcomes — TEONOX',
           url: 'https://teonox.com/careers',
         }}
@@ -1076,7 +1049,12 @@ export function CareerOutcomesPage({ onEnquireClick, onExplorePrograms }: Career
           SECTION 11: FREQUENTLY ASKED QUESTIONS (Light Section)
           ───────────────────────────────────────────────────────────────── */}
       <section className="py-12 sm:py-16 bg-[#FAF8F5] text-[#111111] relative overflow-hidden border-b border-[#EBE4DC]">
-        <FAQSchema faqs={careerFaqs.map((faq) => ({ question: faq.q, answer: faq.a }))} />
+        <FAQSchema
+          faqs={CAREER_FAQS.map((faq) => ({ question: faq.q, answer: faq.a }))}
+          id="https://teonox.com/careers#faq"
+          aboutId="https://teonox.com/#organization"
+          isPartOfId="https://teonox.com/careers#webpage"
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <motion.div {...fadeUp(0)} className="max-w-3xl mx-auto space-y-4 text-center mb-10">
             <h2 className="font-sora text-[28px] sm:text-[36px] lg:text-[42px] font-[800] tracking-tight leading-[1.18]">
@@ -1088,7 +1066,7 @@ export function CareerOutcomesPage({ onEnquireClick, onExplorePrograms }: Career
           </motion.div>
 
           <motion.div {...fadeUp(0.1)} className="max-w-3xl mx-auto space-y-3">
-            {careerFaqs.map((faq, idx) => {
+            {CAREER_FAQS.map((faq, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
                 <div

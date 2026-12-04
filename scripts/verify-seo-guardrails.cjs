@@ -53,6 +53,14 @@ function expectExactlyOnce(relativePath, text, needle, label) {
   }
 }
 
+function expectSourceMatchCount(relativePath, text, pattern, expected, label) {
+  if (text == null) return;
+  const actual = (text.match(pattern) || []).length;
+  if (actual !== expected) {
+    fail(`${label}: ${relativePath} has ${actual} match(es) for ${pattern}; expected ${expected}`);
+  }
+}
+
 function expectMetaPixel(relativePath, html) {
   if (html == null) return;
   expectExactlyOnce(relativePath, html, META_LOADER, 'Meta Pixel loader');
@@ -241,6 +249,66 @@ for (const sourcePath of ['src/App.tsx', 'src/components/ContactPage.tsx']) {
     fail(`${sourcePath}: missing auditSchemas.homepage.organizationRef reference`);
   }
 }
+
+// ─── 2c. FAQPage single-node guardrails ─────────────────────────────
+// Home and careers FAQs are client-rendered, so these are source-level
+// checks: exactly one builder call per route, no second FAQPage emitter,
+// and every route references the canonical organization entity by @id.
+const homeSource = read('src/App.tsx');
+const homepageFaqSource = read('src/components/HomepageFAQ.tsx');
+const careersSource = read('src/components/CareerOutcomesPage.tsx');
+const faqSchemaSource = read('src/components/schema/FAQSchema.tsx');
+const faqBuilderSource = read('src/utils/faqSchema.ts');
+const homeFaqDataSource = read('src/data/faqData.ts');
+const careerFaqDataSource = read('src/data/careerFaqs.ts');
+
+expectSourceMatchCount('src/utils/faqSchema.ts', faqBuilderSource, /'@type':\s*'FAQPage'/g, 1, 'FAQPage builder');
+
+if (homeSource != null) {
+  expectSourceMatchCount('src/App.tsx', homeSource, /buildFaqPageNode\(FAQ_DATA/g, 1, 'home FAQPage builder call');
+  expectSourceMatchCount('src/App.tsx', homeSource, /'@type':\s*'FAQPage'/g, 0, 'duplicate home FAQPage node');
+  if (homeSource.includes('FAQSchema')) {
+    fail('src/App.tsx must not render FAQSchema; the home FAQPage belongs in the home @graph');
+  }
+  for (const [label, needle] of [
+    ['home FAQ @id', "id: 'https://teonox.com/#faq'"],
+    ['home FAQ organization reference', "aboutId: 'https://teonox.com/#organization'"],
+    ['home FAQ webpage reference', "isPartOfId: 'https://teonox.com/#webpage'"],
+  ]) {
+    if (!homeSource.includes(needle)) fail(`src/App.tsx: missing ${label}`);
+  }
+}
+
+if (homepageFaqSource != null) {
+  expectSourceMatchCount('src/components/HomepageFAQ.tsx', homepageFaqSource, /FAQPage|FAQSchema/g, 0, 'duplicate home FAQPage emitter');
+}
+
+if (careersSource != null) {
+  expectSourceMatchCount('src/components/CareerOutcomesPage.tsx', careersSource, /<FAQSchema\b/g, 1, 'careers FAQPage emitter');
+  expectSourceMatchCount('src/components/CareerOutcomesPage.tsx', careersSource, /'@type':\s*'FAQPage'/g, 0, 'duplicate careers FAQPage node');
+  for (const [label, needle] of [
+    ['careers FAQ @id', 'id="https://teonox.com/careers#faq"'],
+    ['careers FAQ organization reference', 'aboutId="https://teonox.com/#organization"'],
+    ['careers FAQ webpage reference', 'isPartOfId="https://teonox.com/careers#webpage"'],
+    ['careers WebPage @id', "'@id': 'https://teonox.com/careers#webpage'"],
+  ]) {
+    if (!careersSource.includes(needle)) fail(`src/components/CareerOutcomesPage.tsx: missing ${label}`);
+  }
+}
+
+if (faqSchemaSource != null) {
+  for (const [label, needle] of [
+    ['FAQPage builder usage', 'buildFaqPageNode'],
+    ['FAQ @id prop', 'id?: string'],
+    ['FAQ organization reference prop', 'aboutId?: string'],
+    ['FAQ webpage reference prop', 'isPartOfId?: string'],
+  ]) {
+    if (!faqSchemaSource.includes(needle)) fail(`src/components/schema/FAQSchema.tsx: missing ${label}`);
+  }
+}
+
+expectSourceMatchCount('src/data/faqData.ts', homeFaqDataSource, /^\s*q:\s*['"]/gm, 20, 'home FAQ count');
+expectSourceMatchCount('src/data/careerFaqs.ts', careerFaqDataSource, /^\s*q:\s*['"]/gm, 6, 'careers FAQ count');
 
 const auditEntries = audit && audit.blogPosts && typeof audit.blogPosts === 'object'
   ? Object.entries(audit.blogPosts)

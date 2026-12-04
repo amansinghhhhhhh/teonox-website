@@ -1,4 +1,5 @@
 import { Helmet } from 'react-helmet-async';
+import { buildFaqPageNode } from '../../utils/faqSchema';
 
 export interface FAQEntry {
   question: string;
@@ -7,20 +8,18 @@ export interface FAQEntry {
 
 interface FAQSchemaProps {
   faqs: FAQEntry[];
+  id?: string;
+  aboutId?: string;
+  isPartOfId?: string;
 }
 
-export function FAQSchema({ faqs }: FAQSchemaProps) {
+export function FAQSchema({ faqs, id, aboutId, isPartOfId }: FAQSchemaProps) {
   const schema = {
     '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqs.map((faq) => ({
-      '@type': 'Question',
-      name: faq.question,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: faq.answer,
-      },
-    })),
+    ...buildFaqPageNode(
+      faqs.map((faq) => ({ q: faq.question, a: faq.answer })),
+      { id, aboutId, isPartOfId },
+    ),
   };
 
   return (

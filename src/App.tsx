@@ -25,6 +25,7 @@ import { TeonoxCultureSection } from './components/sections/TeonoxCultureSection
 import { LifeAtTeonoxSection } from './components/sections/LifeAtTeonoxSection';
 import { CertificationsSection } from './components/CertificationsSection';
 import { SEO } from './components/SEO';
+import { buildFaqPageNode } from './utils/faqSchema';
 import auditSchemas from './data/schemaAudit.json';
 import { Program, BlogPost } from './types';
 import { INSIGHTS_DATA } from './data';
@@ -623,17 +624,11 @@ export default function App() {
                   auditSchemas.homepage.organizationRef,
                   auditSchemas.homepage.website,
                   auditSchemas.homepage.webpage,
-                  {
-                    '@type': 'FAQPage',
-                    mainEntity: FAQ_DATA.map((faq) => ({
-                      '@type': 'Question',
-                      name: faq.q,
-                      acceptedAnswer: {
-                        '@type': 'Answer',
-                        text: faq.a,
-                      },
-                    })),
-                  },
+                  buildFaqPageNode(FAQ_DATA, {
+                    id: 'https://teonox.com/#faq',
+                    aboutId: 'https://teonox.com/#organization',
+                    isPartOfId: 'https://teonox.com/#webpage',
+                  }),
                 ],
               }}
             />
