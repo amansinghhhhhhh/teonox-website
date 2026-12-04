@@ -296,6 +296,29 @@ if (careersSource != null) {
   }
 }
 
+const whyTeonoxSource = read('src/components/WhyTeonoxPage.tsx');
+const whyTeonoxFaqDataSource = read('src/data/whyTeonoxFaqs.ts');
+
+if (whyTeonoxSource != null) {
+  expectSourceMatchCount('src/components/WhyTeonoxPage.tsx', whyTeonoxSource, /<FAQSchema\b/g, 1, 'why-teonox FAQPage emitter');
+  expectSourceMatchCount('src/components/WhyTeonoxPage.tsx', whyTeonoxSource, /'@type':\s*'FAQPage'/g, 0, 'duplicate why-teonox FAQPage node');
+  expectSourceMatchCount('src/components/WhyTeonoxPage.tsx', whyTeonoxSource, /'@id':\s*'https:\/\/teonox\.com\/#organization'/g, 0, 'duplicate why-teonox organization definition');
+  expectSourceMatchCount('src/components/WhyTeonoxPage.tsx', whyTeonoxSource, /'@id':\s*'https:\/\/teonox\.com\/why-teonox#webpage'/g, 1, 'why-teonox WebPage @id');
+  expectSourceMatchCount('src/components/WhyTeonoxPage.tsx', whyTeonoxSource, /WHY_TEONOX_FAQS\.map/g, 2, 'why-teonox shared FAQ data usage');
+  for (const [label, needle] of [
+    ['why-teonox FAQ @id', 'id="https://teonox.com/why-teonox#faq"'],
+    ['why-teonox FAQ organization reference', 'aboutId="https://teonox.com/#organization"'],
+    ['why-teonox FAQ webpage reference', 'isPartOfId="https://teonox.com/why-teonox#webpage"'],
+    ['why-teonox WebPage @id', "'@id': 'https://teonox.com/why-teonox#webpage'"],
+  ]) {
+    if (!whyTeonoxSource.includes(needle)) fail(`src/components/WhyTeonoxPage.tsx: missing ${label}`);
+  }
+}
+
+if (whyTeonoxFaqDataSource != null) {
+  expectSourceMatchCount('src/data/whyTeonoxFaqs.ts', whyTeonoxFaqDataSource, /^\s*q:\s*['"]/gm, 7, 'why-teonox FAQ count');
+}
+
 if (faqSchemaSource != null) {
   for (const [label, needle] of [
     ['FAQPage builder usage', 'buildFaqPageNode'],

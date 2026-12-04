@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   Compass,
   ChevronRight,
+  ChevronDown,
   HelpCircle,
   Lightbulb
 } from 'lucide-react';
@@ -28,6 +29,8 @@ import stage2Img from '../assets/images/apply.webp';
 import stage3Img from '../assets/images/Lead.webp';
 import { SEO } from './SEO';
 import { BreadcrumbSchema } from './schema/BreadcrumbSchema';
+import { FAQSchema } from './schema/FAQSchema';
+import { WHY_TEONOX_FAQS } from '../data/whyTeonoxFaqs';
 import { EASE_OUT } from '../utils/easing';
 
 interface WhyTeonoxPageProps {
@@ -78,6 +81,9 @@ export function WhyTeonoxPage({ onEnquireClick, onExplorePrograms }: WhyTeonoxPa
   // State for active Question in "The Value of Education" section
   const [openQuestionIdx, setOpenQuestionIdx] = useState<number | null>(0);
 
+  // State for the visible FAQ accordion (separate from the capability questions above)
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+
   // Real value questions list
   const valueQuestions = [
     { q: "Can you understand it?", detail: "Moving beyond surface definitions to deep conceptual mastery." },
@@ -100,6 +106,7 @@ export function WhyTeonoxPage({ onEnquireClick, onExplorePrograms }: WhyTeonoxPa
         jsonLd={{
           '@context': 'https://schema.org',
           '@type': 'WebPage',
+          '@id': 'https://teonox.com/why-teonox#webpage',
           name: 'Why TEONOX',
           url: 'https://teonox.com/why-teonox',
         }}
@@ -1163,6 +1170,57 @@ export function WhyTeonoxPage({ onEnquireClick, onExplorePrograms }: WhyTeonoxPa
             ))}
           </div>
 
+        </div>
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────────
+          SECTION 05-B: FREQUENTLY ASKED QUESTIONS (Light Section)
+          ───────────────────────────────────────────────────────────────── */}
+      <section className="py-12 sm:py-16 bg-[#FAF8F5] text-[#111111] relative overflow-hidden border-b border-[#EBE4DC]">
+        <FAQSchema
+          faqs={WHY_TEONOX_FAQS.map((faq) => ({ question: faq.q, answer: faq.a }))}
+          id="https://teonox.com/why-teonox#faq"
+          aboutId="https://teonox.com/#organization"
+          isPartOfId="https://teonox.com/why-teonox#webpage"
+        />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <motion.div {...fadeUp(0)} className="max-w-3xl mx-auto space-y-4 text-center mb-10">
+            <h2 className="font-sora text-[28px] sm:text-[36px] lg:text-[42px] font-[800] tracking-tight leading-[1.18]">
+              Frequently Asked Questions
+            </h2>
+            <p className="font-inter text-base sm:text-lg text-[#555555] leading-relaxed font-medium">
+              Everything you need to know about learning AI-integrated digital marketing at TEONOX.
+            </p>
+          </motion.div>
+
+          <motion.div {...fadeUp(0.1)} className="max-w-3xl mx-auto space-y-3">
+            {WHY_TEONOX_FAQS.map((faq, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div
+                  key={idx}
+                  className="rounded-[20px] border border-[#ECECEC] bg-white overflow-hidden transition-all duration-300"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full p-5 text-left flex items-center justify-between gap-4 cursor-pointer hover:bg-[#FFF0EB]/40 transition-colors"
+                  >
+                    <span className="font-sora text-[15.5px] font-[700] text-[#111111]">{faq.q}</span>
+                    <ChevronDown
+                      className={`w-5 h-5 text-[#F15A29] shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="p-5 pt-0 border-t border-[#ECECEC] bg-white font-inter text-[14.5px] text-[#444444] leading-relaxed whitespace-pre-line">
+                      {faq.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </motion.div>
         </div>
       </section>
 
