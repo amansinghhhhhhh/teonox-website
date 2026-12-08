@@ -1,27 +1,23 @@
-const GA_ID = 'G-YZ0K65RBRD';
-
-/** Safe gtag() wrapper — no-ops if gtag is not loaded (SSR, build, consent denied). */
-export function gtag(...args: unknown[]) {
+/** Push a plain object into the GTM dataLayer (no-op outside the browser). */
+export function pushDataLayer(payload: Record<string, unknown>) {
   if (typeof window === 'undefined') return;
   window.dataLayer = window.dataLayer || [];
-
-  // Delegate to the global gtag() installed in index.html when available.
-  // It pushes the real `arguments` object that gtag.js expects; pushing a
-  // plain array directly would leave events queued but never transmitted.
-  const globalGtag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof globalGtag === 'function') {
-    globalGtag(...args);
-    return;
-  }
-
-  window.dataLayer.push(args);
+  window.dataLayer.push(payload);
 }
 
-/** Fire a GA4 page_view event on SPA route change. */
+/** Fire a GTM custom event for an SPA route change (initial load is handled by the GTM config tag). */
 export function trackPageView(pathname: string, title?: string) {
-  gtag('event', 'page_view', {
+  pushDataLayer({
+    event: 'spa_page_view',
     page_path: pathname,
     page_title: title || document.title,
-    send_to: GA_ID,
+  });
+}
+
+/** Fire a GTM custom event for a lead form submission. */
+export function trackLead(formName: string) {
+  pushDataLayer({
+    event: 'generate_lead',
+    form_name: formName,
   });
 }

@@ -13,7 +13,7 @@ import { redirectToThankYou } from '../../utils/thankYou';
 import { shouldVerifyOtp } from '../../hooks/usePhoneOtp';
 import { ORG, BASE_URL } from '../../utils/schema';
 import { EASE_OUT } from '../../utils/easing';
-import { gtag } from '../../utils/analytics';
+import { trackLead } from '../../utils/analytics';
 import { compressImage } from '../../utils/image';
 import {
   CAREER_GOAL_OPTIONS,
@@ -271,7 +271,7 @@ export function EnquiryFormPage() {
 
       await submitForm('Enquiry Form', fields);
       clearEnquiryDraft();
-      gtag('event', 'generate_lead', { form_name: 'Enquiry Form' });
+      trackLead('Enquiry Form');
       redirectToThankYou('Inquiry Form', 'enquiry-form');
     } catch {
       setIsSubmitting(false);

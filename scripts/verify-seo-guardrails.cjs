@@ -10,6 +10,10 @@ const DIST = path.join(ROOT, 'dist');
 const GA_ID = 'G-YZ0K65RBRD';
 const GA_LOADER = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
 const GA_CONFIG = `gtag('config', '${GA_ID}')`;
+const GTM_ID = 'GTM-NXCPRP3J';
+const GTM_SNIPPET = `'GTM-NXCPRP3J'`;
+const GTM_LOADER = 'googletagmanager.com/gtm.js';
+const GTM_NOSCRIPT = `https://www.googletagmanager.com/ns.html?id=${GTM_ID}`;
 const META_PIXEL_ID = '2960469077709298';
 const META_LOADER = 'https://connect.facebook.net/en_US/fbevents.js';
 const META_INIT = `fbq('init', '${META_PIXEL_ID}')`;
@@ -53,6 +57,14 @@ function expectExactlyOnce(relativePath, text, needle, label) {
   }
 }
 
+function expectAbsent(relativePath, text, needle, label) {
+  if (text == null) return;
+  const actual = countOccurrences(text, needle);
+  if (actual !== 0) {
+    fail(`${label}: ${relativePath} has ${actual} occurrence(s) of ${JSON.stringify(needle)}; expected 0`);
+  }
+}
+
 function expectSourceMatchCount(relativePath, text, pattern, expected, label) {
   if (text == null) return;
   const actual = (text.match(pattern) || []).length;
@@ -67,6 +79,15 @@ function expectMetaPixel(relativePath, html) {
   expectExactlyOnce(relativePath, html, META_INIT, 'Meta Pixel init');
   expectExactlyOnce(relativePath, html, META_PAGE_VIEW, 'Meta Pixel PageView');
   expectExactlyOnce(relativePath, html, META_NOSCRIPT, 'Meta Pixel noscript');
+}
+
+function expectGtm(relativePath, html) {
+  if (html == null) return;
+  expectExactlyOnce(relativePath, html, GTM_SNIPPET, 'GTM container ID');
+  expectExactlyOnce(relativePath, html, GTM_LOADER, 'GTM head loader');
+  expectExactlyOnce(relativePath, html, GTM_NOSCRIPT, 'GTM noscript');
+  expectAbsent(relativePath, html, GA_LOADER, 'Hardcoded GA4 loader');
+  expectAbsent(relativePath, html, GA_CONFIG, 'Hardcoded GA4 config');
 }
 
 function checkSourcePatterns(relativePath, patterns) {
@@ -114,28 +135,38 @@ function extractJsonLdBlocks(html) {
   return blocks;
 }
 
-// ─── 1. GA4 analytics ───────────────────────────────────────────────
+// ─── 1. GTM analytics (GTM owns GA4) ────────────────────────────────
 const sourceIndexHtml = read('index.html');
 const distIndexHtml = read('dist/index.html');
 const blogPages = listGeneratedBlogPages();
 
-expectExactlyOnce('index.html', sourceIndexHtml, GA_LOADER, 'GA4 loader (source)');
-expectExactlyOnce('index.html', sourceIndexHtml, GA_CONFIG, 'GA4 config (source)');
-expectExactlyOnce('dist/index.html', distIndexHtml, GA_LOADER, 'GA4 loader (build output)');
-expectExactlyOnce('dist/index.html', distIndexHtml, GA_CONFIG, 'GA4 config (build output)');
+const gtmPages = [
+  'index.html',
+  'dist/index.html',
+  'designer/marketing-uncovered/marketing-uncovered.html',
+  'public/marketing-uncovered/index.html',
+  'dist/marketing-uncovered/index.html',
+  'webinar-source/index.html',
+  'dist/webinar.html',
+  'dist/webinar-assets/index.html',
+  'public/online-programme/index.html',
+  'dist/online-programme/index.html',
+];
+
+expectGtm('index.html', sourceIndexHtml);
+expectGtm('dist/index.html', distIndexHtml);
 for (const page of blogPages) {
-  expectExactlyOnce(page.relativePath, page.html, GA_LOADER, 'GA4 loader (prerendered blog)');
-  expectExactlyOnce(page.relativePath, page.html, GA_CONFIG, 'GA4 config (prerendered blog)');
+  expectGtm(page.relativePath, page.html);
+}
+for (const relativePath of gtmPages) {
+  if (relativePath === 'index.html' || relativePath === 'dist/index.html') continue;
+  expectGtm(relativePath, read(relativePath));
 }
 
 // ─── 1b. Meta Pixel (all SPA routes, prerendered pages, static landers) ──
-expectMetaPixel('index.html', sourceIndexHtml);
-expectMetaPixel('dist/index.html', distIndexHtml);
-for (const page of blogPages) {
-  expectMetaPixel(page.relativePath, page.html);
-}
-
 const metaPixelPages = [
+  'index.html',
+  'dist/index.html',
   'designer/marketing-uncovered/marketing-uncovered.html',
   'public/marketing-uncovered/index.html',
   'dist/marketing-uncovered/index.html',
@@ -146,7 +177,16 @@ const metaPixelPages = [
   'dist/online-programme/index.html',
 ];
 for (const relativePath of metaPixelPages) {
-  expectMetaPixel(relativePath, read(relativePath));
+  if (relativePath === 'index.html') {
+    expectMetaPixel(relativePath, sourceIndexHtml);
+  } else if (relativePath === 'dist/index.html') {
+    expectMetaPixel(relativePath, distIndexHtml);
+  } else {
+    expectMetaPixel(relativePath, read(relativePath));
+  }
+}
+for (const page of blogPages) {
+  expectMetaPixel(page.relativePath, page.html);
 }
 
 // ─── 2. Canonical organization + report JSON-LD ─────────────────────
@@ -201,8 +241,11 @@ if (distIndexHtml) {
 const marketingUncoveredRelativePath = 'dist/marketing-uncovered/index.html';
 const marketingUncoveredHtml = read(marketingUncoveredRelativePath);
 if (marketingUncoveredHtml != null) {
-  expectExactlyOnce(marketingUncoveredRelativePath, marketingUncoveredHtml, GA_LOADER, 'GA4 loader (marketing-uncovered)');
-  expectExactlyOnce(marketingUncoveredRelativePath, marketingUncoveredHtml, GA_CONFIG, 'GA4 config (marketing-uncovered)');
+  expectExactlyOnce(marketingUncoveredRelativePath, marketingUncoveredHtml, GTM_SNIPPET, 'GTM container ID (marketing-uncovered)');
+  expectExactlyOnce(marketingUncoveredRelativePath, marketingUncoveredHtml, GTM_LOADER, 'GTM head loader (marketing-uncovered)');
+  expectExactlyOnce(marketingUncoveredRelativePath, marketingUncoveredHtml, GTM_NOSCRIPT, 'GTM noscript (marketing-uncovered)');
+  expectAbsent(marketingUncoveredRelativePath, marketingUncoveredHtml, GA_LOADER, 'Hardcoded GA4 loader (marketing-uncovered)');
+  expectAbsent(marketingUncoveredRelativePath, marketingUncoveredHtml, GA_CONFIG, 'Hardcoded GA4 config (marketing-uncovered)');
   if (profileMatch) {
     expectExactlyOnce(marketingUncoveredRelativePath, marketingUncoveredHtml, profileMatch[0], 'canonical organization JSON-LD (marketing-uncovered)');
   }
@@ -473,5 +516,5 @@ if (failures.length > 0) {
 
 console.log(
   `SEO/analytics guardrails OK: ${blogPages.length} prerendered blog page(s), ` +
-  `${auditEntries.length} audit schema(s), GA4 ${GA_ID}, Meta Pixel ${META_PIXEL_ID}.`,
+  `${auditEntries.length} audit schema(s), GTM ${GTM_ID}, Meta Pixel ${META_PIXEL_ID}.`,
 );

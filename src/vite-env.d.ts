@@ -45,7 +45,7 @@ type MetaPixelFbq = ((...args: unknown[]) => void) & {
 };
 
 interface Window {
-  dataLayer: unknown[][];
+  dataLayer: unknown[];
   fbq?: MetaPixelFbq;
   _fbq?: MetaPixelFbq;
 }

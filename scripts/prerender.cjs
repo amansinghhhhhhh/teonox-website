@@ -190,21 +190,6 @@ function rewriteMarketingJsPaths(js) {
   );
 }
 
-function getGa4Snippet() {
-  const source = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf-8');
-  const match = source.match(
-    /<!--\s*GA4:[\s\S]*?-->\s*<script[^>]*src="https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-YZ0K65RBRD"[^>]*><\/script>\s*<script>[\s\S]*?<\/script>/,
-  );
-  if (!match) throw new Error('GA4 snippet not found in index.html');
-  return match[0];
-}
-
-function injectGa4(html) {
-  const snippet = getGa4Snippet();
-  if (html.includes(snippet)) return html;
-  return html.replace('</head>', `    ${snippet}\n  </head>`);
-}
-
 function injectMarketingHeadExtras(html, meta) {
   const title = escapeHtml(meta.title);
   const description = escapeHtml(meta.description);
@@ -250,7 +235,6 @@ function writeMarketingUncoveredPage(distDir, googleProfileSchema) {
   let html = fs.readFileSync(sourceHtmlPath, 'utf-8');
   html = rewriteMarketingAssetPaths(html);
   html = injectMeta(html, meta);
-  html = injectGa4(html);
   html = injectMarketingHeadExtras(html, meta);
   html = ensureGoogleProfileSchema(html, googleProfileSchema);
 
