@@ -18,7 +18,7 @@ RewriteRule ^(.+)$ $1/index.html [L]
 # 2. Force removal of trailing slashes for all GET requests (except root /)
 RewriteCond %{REQUEST_METHOD} =GET
 RewriteCond %{REQUEST_URI} ^/(.+)/$
-RewriteRule ^ %1 [R=301,L]
+RewriteRule ^(.+)/$ /$1 [R=301,L]
 
 # 3. 301 redirect /programs to /programmes
 RewriteRule ^programs/(.+)$ /programmes/$1 [R=301,L]
@@ -34,7 +34,7 @@ RewriteRule ^career-unlocked/?$ /career-unlocked/index.html [L]
 RewriteRule ^marketing-uncovered/?$ /marketing-uncovered/index.html [L]
 
 # 5. SPA fallback for unknown paths
-RewriteRule ^index\.html$ - [L]
+RewriteRule ^index.html$ - [L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule . /index.html [L]
@@ -50,7 +50,7 @@ RewriteRule . /index.html [L]
   </FilesMatch>
 
   # Security headers
-  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Content-TypeOptions "nosniff"
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"

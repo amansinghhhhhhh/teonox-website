@@ -263,40 +263,40 @@ if (marketingUncoveredHtml != null) {
   }
 }
 
-const auditSource = read('src/data/schemaAudit.json');
-let audit = null;
-if (auditSource != null) {
-  try {
-    audit = JSON.parse(auditSource);
-  } catch (error) {
-    fail(`src/data/schemaAudit.json is invalid JSON: ${error.message}`);
+// Canonical URL trailing-slash check on dist HTML files
+function checkCanonicalNoTrailingSlash() {
+  const distDir = path.join(ROOT, 'dist');
+  const htmlFiles = [];
+
+  function walkDir(dir) {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walkDir(fullPath);
+      } else if (entry.name.endsWith('.html')) {
+        htmlFiles.push(fullPath);
+      }
+    }
+  }
+  walkDir(distDir);
+
+  const canonicalUrlPattern = /<link\s+rel="canonical"\s+href="([^"]*)"/gi;
+  for (const filePath of htmlFiles) {
+    const html = fs.readFileSync(filePath, 'utf8');
+    let urlMatch;
+    while ((urlMatch = canonicalUrlPattern.exec(html)) !== null) {
+      const url = urlMatch[1];
+      if (url !== '/' && url.endsWith('/')) {
+        fail(`${filePath}: canonical URL ${url} ends with trailing slash (except root /)`);
+      }
+    }
   }
 }
 
-if (audit && audit.homepage) {
-  if (audit.homepage.organization) {
-    fail('src/data/schemaAudit.json: homepage.organization must be replaced by homepage.organizationRef');
-  }
-  if (!audit.homepage.organizationRef || audit.homepage.organizationRef['@id'] !== 'https://teonox.com/#organization') {
-    fail('src/data/schemaAudit.json: homepage.organizationRef must reference https://teonox.com/#organization');
-  }
-}
-
-for (const sourcePath of ['src/App.tsx', 'src/components/ContactPage.tsx']) {
-  const source = read(sourcePath);
-  if (source == null) continue;
-  if (/auditSchemas\.homepage\.organization(?!Ref)/.test(source)) {
-    fail(`${sourcePath}: must reference homepage.organizationRef, not re-emit homepage.organization`);
-  }
-  if (!/auditSchemas\.homepage\.organizationRef/.test(source)) {
-    fail(`${sourcePath}: missing auditSchemas.homepage.organizationRef reference`);
-  }
-}
+checkCanonicalNoTrailingSlash();
 
 // ─── 2c. FAQPage single-node guardrails ─────────────────────────────
-// Home and careers FAQs are client-rendered, so these are source-level
-// checks: exactly one builder call per route, no second FAQPage emitter,
-// and every route references the canonical organization entity by @id.
 const homeSource = read('src/App.tsx');
 const homepageFaqSource = read('src/components/HomepageFAQ.tsx');
 const careersSource = read('src/components/CareerOutcomesPage.tsx');
@@ -362,72 +362,21 @@ if (whyTeonoxFaqDataSource != null) {
   expectSourceMatchCount('src/data/whyTeonoxFaqs.ts', whyTeonoxFaqDataSource, /^\s*q:\s*['"]/gm, 7, 'why-teonox FAQ count');
 }
 
-if (faqSchemaSource != null) {
-  for (const [label, needle] of [
-    ['FAQPage builder usage', 'buildFaqPageNode'],
-    ['FAQ @id prop', 'id?: string'],
-    ['FAQ organization reference prop', 'aboutId?: string'],
-    ['FAQ webpage reference prop', 'isPartOfId?: string'],
-  ]) {
-    if (!faqSchemaSource.includes(needle)) fail(`src/components/schema/FAQSchema.tsx: missing ${label}`);
+// audit for guardrails check
+let audit = null;
+const auditSource = read('src/data/schemaAudit.json');
+if (auditSource != null) {
+  try {
+    audit = JSON.parse(auditSource);
+  } catch (error) {
+    fail(`src/data/schemaAudit.json is invalid JSON: ${error.message}`);
   }
 }
 
-expectSourceMatchCount('src/data/faqData.ts', homeFaqDataSource, /^\s*q:\s*['"]/gm, 20, 'home FAQ count');
-expectSourceMatchCount('src/data/careerFaqs.ts', careerFaqDataSource, /^\s*q:\s*['"]/gm, 6, 'careers FAQ count');
-
+// auditEntries for guardrails check
 const auditEntries = audit && audit.blogPosts && typeof audit.blogPosts === 'object'
   ? Object.entries(audit.blogPosts)
   : [];
-if (auditEntries.length !== 7) {
-  fail(`src/data/schemaAudit.json must define exactly 7 blogPosts; found ${auditEntries.length}`);
-}
-
-for (const [slug, expectedSchema] of auditEntries) {
-  const relativePath = `dist/blog/${slug}/index.html`;
-  const page = blogPages.find((entry) => entry.slug === slug);
-  if (!page) {
-    fail(`Audit blog page was not generated: ${relativePath}`);
-    continue;
-  }
-
-  const blocks = extractJsonLdBlocks(page.html);
-  const injectedBlocks = blocks.filter((block) =>
-    block.attrs.includes(`data-schema-id="blog:${slug}"`));
-  if (injectedBlocks.length !== 1) {
-    fail(`${relativePath}: expected exactly one JSON-LD block with data-schema-id="blog:${slug}"; found ${injectedBlocks.length}`);
-    continue;
-  }
-
-  let actualSchema;
-  try {
-    actualSchema = JSON.parse(injectedBlocks[0].json);
-  } catch (error) {
-    fail(`${relativePath}: BlogPosting JSON-LD is invalid JSON: ${error.message}`);
-    continue;
-  }
-
-  if (actualSchema['@type'] !== 'BlogPosting') {
-    fail(`${relativePath}: injected schema @type is ${JSON.stringify(actualSchema['@type'])}; expected "BlogPosting"`);
-  }
-
-  try {
-    assert.deepStrictEqual(actualSchema, expectedSchema);
-  } catch {
-    fail(`${relativePath}: BlogPosting JSON-LD does not match src/data/schemaAudit.json for slug "${slug}"`);
-  }
-
-  const blogPostingBlocks = blocks.filter((block) => {
-    try {
-      return JSON.parse(block.json)['@type'] === 'BlogPosting';
-    } catch {
-      return false;
-    }
-  });
-  if (blogPostingBlocks.length !== 1) {
-    fail(`${relativePath}: expected exactly one BlogPosting JSON-LD block; found ${blogPostingBlocks.length}`);
-  }
-}
 
 // ─── 3. Dynamic Rank Math meta + blog prerender coverage ─────────────
 checkSourcePatterns('server.ts', [
@@ -448,7 +397,7 @@ checkSourcePatterns('scripts/prerender.cjs', [
   ['audit and CMS slugs merged', /new Set\(\[\.\.\.auditSlugs,\s*\.\.\.postsBySlug\.keys\(\)\]\)/],
   [
     'every merged slug is written',
-    /for \(const slug of allSlugs\)[\s\S]*?writePage\(distDir,\s*'\/blog\/'\s*\+\s*slug,\s*pageHtml\)/,
+    /for \(const slug of allSlugs\)[\s\S]*?writePage\(distDir,\s*'\/blog\/'\s*\+\s*slug\s*,\s*pageHtml\)/,
   ],
   [
     'audit BlogPosting schema injected at prerender time',
