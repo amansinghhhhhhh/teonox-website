@@ -1,0 +1,58 @@
+DirectorySlash Off
+RewriteEngine On
+RewriteBase /
+
+# 0. Enforce www to non-www 301 redirect & HTTP to HTTPS 301 redirect
+RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
+RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
+
+# 0b. Exact legacy programme URLs -> /programmes (before trailing-slash removal)
+RewriteRule ^programmes/build-digital-marketing-skills-with-ai/?$ /programmes [R=301,L]
+RewriteRule ^programmesspecialization-in-performance-marketing/?$ /programmes [R=301,L]
+
+# 1. If requesting a physical directory, directly serve its index.html without trailing slash
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_FILENAME}/index.html -f
+RewriteRule ^(.+)$ $1/index.html [L]
+
+# 2. Force removal of trailing slashes for all GET requests (except root /)
+# QSA preserves any query strings during the redirect
+RewriteCond %{REQUEST_METHOD} =GET
+RewriteCond %{REQUEST_URI} ^/(.+)/$
+RewriteRule ^(.+)/$ /$1 [R=301,L,QSA]
+
+# 3. 301 redirect /programs to /programmes
+RewriteRule ^programs/(.+)$ /programmes/$1 [R=301,L]
+RewriteRule ^programs$ /programmes [R=301,L]
+
+# 4. Special route for webinar
+RewriteRule ^webinar$ /webinar.html [L]
+
+# 5. Career Unlocked LP should always restore to its prerendered SPA shell
+RewriteRule ^career-unlocked/?$ /career-unlocked/index.html [L]
+
+# 5b. Marketing Uncovered standalone landing page
+RewriteRule ^marketing-uncovered/?$ /marketing-uncovered/index.html [L]
+
+# 5. SPA fallback for unknown paths
+RewriteRule ^index.html$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.html [L]
+
+# Cache-Control headers
+<IfModule mod_headers.c>
+  # HTML: no-cache (always revalidate for fresh deployments)
+  Header set Cache-Control "no-cache, no-store, must-revalidate"
+
+  # Hashed assets (Vite output): immutable long cache
+  <FilesMatch "\.(js|css|woff2?|ttf|eot|ico|svg|webp|avif|png|jpg|jpeg|gif)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Security headers
+  Header always set X-Content-TypeOptions "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>

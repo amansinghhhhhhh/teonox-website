@@ -16,9 +16,10 @@ RewriteCond %{REQUEST_FILENAME}/index.html -f
 RewriteRule ^(.+)$ $1/index.html [L]
 
 # 2. Force removal of trailing slashes for all GET requests (except root /)
+# QSA preserves any query strings during the redirect
 RewriteCond %{REQUEST_METHOD} =GET
 RewriteCond %{REQUEST_URI} ^/(.+)/$
-RewriteRule ^(.+)/$ /$1 [R=301,L]
+RewriteRule ^(.+)/$ /$1 [R=301,L,QSA]
 
 # 3. 301 redirect /programs to /programmes
 RewriteRule ^programs/(.+)$ /programmes/$1 [R=301,L]

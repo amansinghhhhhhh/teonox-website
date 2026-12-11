@@ -437,6 +437,23 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [syncFromUrl]);
 
+  // 🔧 Safety net: server-level 301 might fail due to CDN/LiteSpeed cache.
+  // On initial mount (and popstate), strip trailing slash except root "/",
+  // preserving search params and hash so no SEO or analytics data is lost.
+  useEffect(() => {
+    if (window.location.pathname.length > 1 && window.location.pathname.endsWith('/')) {
+      const search = window.location.search; // e.g. "?foo=bar"
+      const hash = window.location.hash;     // e.g. "#section"
+      const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      const newUrl = cleanPath + search + hash;
+      try {
+        window.history.replaceState({ type: 'page', page: window.location.pathname }, '', newUrl);
+      } catch {
+        // Ignore sandboxed iframe errors
+      }
+    }
+  }, []);
+
   const handleSelectProgram = (program: Program) => {
     navigate(`/programmes/${program.id}`);
   };
