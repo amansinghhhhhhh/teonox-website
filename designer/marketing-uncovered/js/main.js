@@ -178,7 +178,7 @@ $('.vglb-prev').onclick=()=>vgOpen(vgActive-1);
 $('.vglb-next').onclick=()=>vgOpen(vgActive+1);
 addEventListener('keydown',e=>{if(!vglb.classList.contains('on'))return;if(e.key==='Escape')vgClose();if(e.key==='ArrowRight')vgOpen(vgActive+1);if(e.key==='ArrowLeft')vgOpen(vgActive-1)});
 vgScroll();
-H('#fq',[["Is it suitable for beginners?","Yes; no prior digital marketing or advertising software knowledge is required."],["Will I understand earning opportunities?","Explore jobs, freelancing, agency services and entrepreneurship, and the skills needed to pursue them."],["Will I get a career roadmap?","Explore a five-year development framework, not a guaranteed individual outcome."],["Is it complimentary?","Complimentary access is planned for eligible sessions, subject to availability; any charges will be disclosed."],["Can I attend online?","Online and offline options are planned; available sessions are shown during booking."],["Does it guarantee a job or income?","No. This is a career discovery experience."]].map(q=>`<div><button>${q[0]}<span>+</span></button><p>${q[1]}</p></div>`).join(''));
+H('#fq',[["Is it suitable for beginners?","Yes; no prior digital marketing or advertising software knowledge is required."],["Will I understand earning opportunities?","Explore jobs, freelancing, agency services and entrepreneurship, and the skills needed to pursue them."],["Will I get a career roadmap?","Explore a five-year development framework, not a guaranteed individual outcome."],["Is it complimentary?","Complimentary access is planned for eligible sessions, subject to availability; any charges will be disclosed."],["Can I attend online?","The workshop is conducted offline (in-person)."],["Does it guarantee a job or income?","No. This is a career discovery experience."]].map(q=>`<div><button>${q[0]}<span>+</span></button><p>${q[1]}</p></div>`).join(''));
 document.querySelectorAll('.faq button').forEach(b=>b.onclick=()=>{const d=b.parentNode,o=d.classList.contains('op');document.querySelectorAll('.faq>div').forEach(x=>x.classList.remove('op'));if(!o)d.classList.add('op')});
 function nx(n){document.querySelectorAll('.stp').forEach((s,i)=>s.classList.toggle('on',i==n));document.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('on',i<=n))}
 // observers + scroll
@@ -204,8 +204,8 @@ const b=e.target.closest('.btn');if(b){const r=b.getBoundingClientRect();b.style
 document.addEventListener('mouseout',e=>{const t=e.target.closest(TS+',.btn');if(t&&!t.contains(e.relatedTarget)){t.style.transition='transform .6s';t.style.transform=''}});
 
 (function(){const it=['90 MINUTES · FULLY INTERACTIVE','BACKED BY A2 DIGITAL · 12+ YEARS','INDIA + GLOBAL OPPORTUNITIES'];H('#track',Array(5).fill(it).flat().map(x=>`<span>${x}</span>`).join(''));$('#track').innerHTML+=$('#track').innerHTML;
-const WS=new Date('2026-11-25T19:00:00+05:30'),pd=n=>String(n).padStart(2,'0');
-const _w=$('#when');if(_w)_w.textContent=WS.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Kolkata'})+' · 7:00 PM IST';
+const WS=new Date('2026-12-23T19:00:00+05:30'),pd=n=>String(n).padStart(2,'0');
+const _w=$('#when');if(_w)_w.textContent=WS.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Kolkata'})+' · 7:00 PM – 8:00 PM (7–8 PM)';
 let left=Math.max(0,Math.floor((WS-Date.now())/1000)),tickN=0;function tick(){left=Math.max(0,left-(tickN&&tickN%5===0?1+Math.floor(Math.random()*5):1));tickN++;const x=left,v={d:pd(Math.floor(x/86400)),h:pd(Math.floor(x%86400/3600)),m:pd(Math.floor(x%3600/60)),s:pd(x%60)};
 document.querySelectorAll('[data-u]').forEach(e=>e.textContent=v[e.dataset.u]);const sb=document.querySelector('.bx.bsec b');if(sb){sb.classList.remove('tk');void sb.offsetWidth;sb.classList.add('tk')}}
 tick();setInterval(tick,1000)})();
@@ -231,7 +231,7 @@ document.querySelectorAll('.btn,.bt').forEach(b=>{[...b.childNodes].forEach(n=>{
 (function(){
 /* ---- edit these per session ---- */
 const SEATS={total:null,left:null};   // set real numbers (e.g. total:100,left:23) to show a seat meter
-const WS=new Date('2026-11-25T19:00:00+05:30');
+const WS=new Date('2026-12-23T19:00:00+05:30');
 const rem=()=>Math.max(0,Math.floor((WS-Date.now())/1000));
 const fmt=x=>{if(x<=0)return'live now';const d=Math.floor(x/86400),h=Math.floor(x%86400/3600),m=Math.floor(x%3600/60);return(d?d+'d ':'')+h+'h '+m+'m'};
 const meter=()=>SEATS.total&&SEATS.left!=null?`<div class="sm"><div class="sb"><i style="width:${Math.round((SEATS.total-SEATS.left)/SEATS.total*100)}%"></i></div><span><b>Only ${SEATS.left}</b> of ${SEATS.total} seats left</span></div>`:`<div class="sm"><span><b>Seats are limited</b> — book early to secure yours</span></div>`;
