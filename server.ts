@@ -481,15 +481,6 @@ function serveWithMeta(html: string) {
     // noindex would arrive as two conflicting robots tags.
     let modified = html
       .replace(/(?:\r?\n\s*)?<meta\s+name="description"[^>]*>/g, '')
-      // Only strip robots tag for routes that explicitly set noindex (enquiry form etc.)
-// For other routes, preserve the default index, follow tag so Google can index them
-let robotsStripRegex = '';
-if (req.path === '/enquiry-form' || req.path === '/career-unlocked/thank-you' || req.path === '/thank-you' || req.path === '/404') {
-  robotsStripRegex = /(?:\r?\n\s*)?<meta\s+name="robots"[^>]*>/g;
-}
-
-// Robots strip - conditional application
-.replace(robotsStripRegex, '')
       .replace(/(?:\r?\n\s*)?<link\s+rel="canonical"[^>]*>/g, '')
       .replace(/(?:\r?\n\s*)?<meta\s+property="og:[a-z_:]+"[^>]*>/g, '')
       .replace(/(?:\r?\n\s*)?<title[^>]*>[^<]*<\/title>/, metaHtml);
