@@ -15,6 +15,7 @@ import { WorkWithUsSection } from './components/WorkWithUsSection';
 import { HireFromUsSection } from './components/HireFromUsSection';
 import { InsightsSection } from './components/InsightsSection';
 import { ContactSection } from './components/ContactSection';
+import { GoogleReviewsSection } from './components/GoogleReviewsSection';
 import { HomepageFAQ, FAQ_DATA } from './components/HomepageFAQ';
 import { Footer } from './components/Footer';
 import { EnquireModal } from './components/EnquireModal';
@@ -725,6 +726,8 @@ export default function App() {
               onExplorePrograms={() => navigate('/programmes')}
               onEnquireClick={(topic) => handleEnquireClick(topic || 'Talk to TEONOX')}
             />
+            {/* Google Reviews */}
+            <GoogleReviewsSection />
             {/* FAQ Section */}
             <HomepageFAQ />
           </>
