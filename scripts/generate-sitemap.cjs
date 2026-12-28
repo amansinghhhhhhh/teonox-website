@@ -1,6 +1,7 @@
 ﻿const fs = require('fs');
 const path = require('path');
-const { ROUTE_SOURCE_FILES, PAGE_LASTMOD_FILE, hashRouteSources } = require('./update-page-lastmod.cjs');
+const { PAGE_LASTMOD_FILE, getRouteHash } = require('./update-page-lastmod.cjs');
+const { getSitemapLandingPages, hashLandingPageSources } = require('./lib/landing-pages.cjs');
 const BASE_URL = 'https://teonox.com';
 const CMS_BASE = 'https://cms.teonox.com/wp-json/wp/v2';
 
@@ -184,7 +185,7 @@ async function main() {
   let stale = 0;
   for (const page of STATIC_PAGES) {
     const entry = snapshot[page.path];
-    const hash = hashRouteSources(ROUTE_SOURCE_FILES[page.path]);
+    const hash = getRouteHash(page.path);
     let lastmod = null;
     if (entry && typeof entry === 'object' && hash && entry.hash === hash && typeof entry.lastmod === 'string' && entry.lastmod) {
       lastmod = entry.lastmod;
@@ -194,6 +195,21 @@ async function main() {
       console.log(`stale lastmod snapshot for ${page.path}: run npm run sitemap:dates`);
     }
     xml += buildSitemapUrl(BASE_URL + (page.path === '/' ? '' : page.path), lastmod, page.changefreq, page.priority) + "\n";
+  }
+
+  // Registry-backed landing pages (only published + indexable entries).
+  for (const landingPage of getSitemapLandingPages()) {
+    const entry = snapshot[landingPage.route];
+    const hash = hashLandingPageSources(landingPage);
+    let lastmod = null;
+    if (entry && typeof entry === 'object' && hash && entry.hash === hash && typeof entry.lastmod === 'string' && entry.lastmod) {
+      lastmod = entry.lastmod;
+      fromSnapshot += 1;
+    } else {
+      stale += 1;
+      console.log(`stale lastmod snapshot for ${landingPage.route}: run npm run sitemap:dates`);
+    }
+    xml += buildSitemapUrl(BASE_URL + landingPage.route, lastmod, landingPage.changefreq, landingPage.priority) + "\n";
   }
   
   const programMap = new Map();

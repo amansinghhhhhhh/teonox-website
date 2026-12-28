@@ -1,0 +1,6 @@
+/* Page-local styles for one landing page. Keep selectors and assets local to this folder. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #201a17;
+}

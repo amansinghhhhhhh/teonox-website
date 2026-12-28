@@ -1,6 +1,12 @@
 const fs = require('fs');
 const path = require('path');
-const { ROUTE_SOURCE_FILES, PAGE_LASTMOD_FILE, hashRouteSources, snapshotIsFresh } = require('./update-page-lastmod.cjs');
+const {
+  PAGE_LASTMOD_FILE,
+  snapshotIsFresh,
+  getTrackedRoutes,
+  getRouteHash,
+} = require('./update-page-lastmod.cjs');
+const { getSitemapLandingPages } = require('./lib/landing-pages.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SITEMAP_FILE = path.join(REPO_ROOT, 'dist', 'sitemap.xml');
@@ -8,6 +14,7 @@ const BASE_URL = 'https://teonox.com';
 
 const routes = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'src', 'routes.json'), 'utf8')).filter((route) => route.sitemap !== false);
 const auditSchemas = require('../src/data/schemaAudit.json');
+const landingPages = getSitemapLandingPages();
 
 function isRealDate(year, month, day) {
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -94,18 +101,20 @@ function main() {
     if (!hasAllowedOrigin(loc)) errors.push(`<loc> origin is not ${BASE_URL}: ${loc}`);
   }
 
-  const staticLocs = routes.map((route) => BASE_URL + (route.path === '/' ? '' : route.path));
+  const staticLocs = [
+    ...routes.map((route) => BASE_URL + (route.path === '/' ? '' : route.path)),
+    ...landingPages.map((page) => BASE_URL + page.route),
+  ];
   for (const loc of staticLocs) {
     if (!seen.has(loc)) errors.push(`missing route from sitemap: ${loc}`);
   }
 
-  const minimumUrls = routes.length + Object.keys(auditSchemas.blogPosts || {}).length;
+  const minimumUrls = routes.length + landingPages.length + Object.keys(auditSchemas.blogPosts || {}).length;
   if (locs.length < minimumUrls) errors.push(`too few URLs: ${locs.length}, expected at least ${minimumUrls}`);
 
   const snapshot = readSnapshot();
-  for (const route of Object.keys(ROUTE_SOURCE_FILES).sort()) {
-    const hash = hashRouteSources(ROUTE_SOURCE_FILES[route]);
-    if (!snapshotIsFresh(snapshot[route], hash)) {
+  for (const route of getTrackedRoutes()) {
+    if (!snapshotIsFresh(snapshot[route], getRouteHash(route))) {
       warnings.push(`stale lastmod snapshot for ${route}: run npm run sitemap:dates`);
     }
   }
@@ -116,7 +125,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`[verify-sitemap] OK: ${locs.length} URLs, ${routes.length} static routes, ${Object.keys(auditSchemas.blogPosts || {}).length} audit slugs`);
+  console.log(`[verify-sitemap] OK: ${locs.length} URLs, ${routes.length} static routes, ${landingPages.length} landing page(s), ${Object.keys(auditSchemas.blogPosts || {}).length} audit slugs`);
 }
 
 main();

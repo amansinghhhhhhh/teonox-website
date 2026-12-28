@@ -4,8 +4,10 @@
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
+const landingPageLib = require('./lib/landing-pages.cjs');
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = landingPageLib.ROOT;
+const REGISTERED_LANDING_PAGES = landingPageLib.getPublishedLandingPages();
 const DIST = path.join(ROOT, 'dist');
 const GA_ID = 'G-YZ0K65RBRD';
 const GA_LOADER = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
@@ -263,6 +265,58 @@ if (marketingUncoveredHtml != null) {
   }
 }
 
+// ─── 2c. Registry-backed landing pages ───────────────────────────────
+for (const page of REGISTERED_LANDING_PAGES) {
+  const sourceRelativePath = `${page.relativeSourceDir}/index.html`;
+  const sourceHtml = read(sourceRelativePath);
+  if (sourceHtml != null) {
+    try {
+      landingPageLib.assertCleanLandingPageSource(sourceHtml, page);
+    } catch (error) {
+      fail(error.message);
+    }
+  }
+
+  const builtRelativePath = `dist${page.route}/index.html`;
+  const builtHtml = read(builtRelativePath);
+  if (builtHtml == null) continue;
+
+  expectGtm(builtRelativePath, builtHtml);
+  expectMetaPixel(builtRelativePath, builtHtml);
+  expectAbsent(builtRelativePath, builtHtml, landingPageLib.HEAD_MARKER, 'unprocessed landing-page head marker');
+  expectAbsent(builtRelativePath, builtHtml, landingPageLib.BODY_START_MARKER, 'unprocessed landing-page body marker');
+
+  const escape = landingPageLib.escapeHtml;
+  expectExactlyOnce(
+    builtRelativePath,
+    builtHtml,
+    `<title>${escape(page.title)}</title>`,
+    'landing page title',
+  );
+  expectExactlyOnce(
+    builtRelativePath,
+    builtHtml,
+    `<meta name="description" content="${escape(page.description)}" />`,
+    'landing page description',
+  );
+  expectExactlyOnce(
+    builtRelativePath,
+    builtHtml,
+    `<meta name="robots" content="${escape(page.robots)}" />`,
+    'landing page robots directive',
+  );
+  expectExactlyOnce(
+    builtRelativePath,
+    builtHtml,
+    `<link rel="canonical" href="${escape(page.publicUrl)}" />`,
+    'landing page canonical',
+  );
+
+  if (profileMatch) {
+    expectExactlyOnce(builtRelativePath, builtHtml, profileMatch[0], 'canonical organization JSON-LD');
+  }
+}
+
 // Canonical URL trailing-slash check on dist HTML files
 function checkCanonicalNoTrailingSlash() {
   const distDir = path.join(ROOT, 'dist');
@@ -465,5 +519,6 @@ if (failures.length > 0) {
 
 console.log(
   `SEO/analytics guardrails OK: ${blogPages.length} prerendered blog page(s), ` +
+  `${REGISTERED_LANDING_PAGES.length} registered landing page(s), ` +
   `${auditEntries.length} audit schema(s), GTM ${GTM_ID}, Meta Pixel ${META_PIXEL_ID}.`,
 );

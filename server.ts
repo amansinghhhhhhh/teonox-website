@@ -11,6 +11,7 @@ import {
   resolveCmsProgramSlug,
   stripProgramHtmlTags,
 } from "./src/data/programCmsMap";
+import landingPages from "./scripts/lib/landing-pages.cjs";
 
 // Load .env from the app dir OR Hostinger's hbuilds layout, where the env
 // file lives outside the deploy dir (…/hbuilds/config/.env) while the app
@@ -876,6 +877,39 @@ app.get("/api/programs/:id", async (req, res) => {
 app.use('/api', (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.status(404).json({ ok: false, error: `api_not_found: ${req.method} ${req.path}` });
+});
+
+// ─── Registered landing pages (landing-pages/registry.json) ──────────
+// One generic route handler serves every published, registry-backed LP.
+// Legacy hardcoded LP handlers below are intentionally left in place until
+// those pages are migrated separately.
+const REGISTERED_LANDING_PAGES = landingPages.getPublishedLandingPages();
+
+app.get('*', (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+
+  const page = REGISTERED_LANDING_PAGES.find(
+    (item) => req.path === item.route || req.path === `${item.route}/`,
+  );
+  if (!page) return next();
+
+  if (req.path === `${page.route}/`) {
+    const queryIndex = req.originalUrl.indexOf('?');
+    const query = queryIndex === -1 ? '' : req.originalUrl.slice(queryIndex);
+    return res.redirect(301, `${page.route}${query}`);
+  }
+
+  // In development the Vite plugin rewrites this clean route to the source
+  // HTML and injects the shared metadata/tracking shell.
+  if (process.env.NODE_ENV !== 'production') return next();
+
+  const outputPath = path.join(landingPages.DIST_DIR, ...page.route.split('/').filter(Boolean), 'index.html');
+  if (!fs.existsSync(outputPath)) {
+    return res.status(404).type('text/plain').send(`Landing page build not found for ${page.route}`);
+  }
+
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  return res.sendFile(outputPath);
 });
 
 // ─── Standalone Marketing Uncovered landing page ─────────────────────

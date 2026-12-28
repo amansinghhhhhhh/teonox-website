@@ -2,6 +2,10 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
+const {
+  getSitemapLandingPages,
+  hashLandingPageSources,
+} = require('./lib/landing-pages.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const PAGE_LASTMOD_FILE = path.join(REPO_ROOT, 'src', 'data', 'pageLastmod.json');
@@ -62,6 +66,25 @@ const ROUTE_SOURCE_FILES = SITEMAP_ROUTE_PATHS
   : DEFINED_ROUTE_SOURCE_FILES;
 
 const asFileList = (files) => (Array.isArray(files) ? files : [files]);
+
+const SITEMAP_LANDING_PAGES = getSitemapLandingPages({ requireSource: false });
+const LANDING_PAGES_BY_ROUTE = new Map(SITEMAP_LANDING_PAGES.map((page) => [page.route, page]));
+
+function getTrackedRoutes() {
+  return [...new Set([...Object.keys(ROUTE_SOURCE_FILES), ...LANDING_PAGES_BY_ROUTE.keys()])].sort();
+}
+
+function getRouteHash(route) {
+  const landingPage = LANDING_PAGES_BY_ROUTE.get(route);
+  if (landingPage) return hashLandingPageSources(landingPage);
+  return hashRouteSources(ROUTE_SOURCE_FILES[route]);
+}
+
+function getRouteFirstSourceFile(route) {
+  const landingPage = LANDING_PAGES_BY_ROUTE.get(route);
+  if (landingPage) return path.relative(REPO_ROOT, landingPage.indexFile).split(path.sep).join('/');
+  return asFileList(ROUTE_SOURCE_FILES[route])[0];
+}
 
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
@@ -131,9 +154,9 @@ function updatePageLastmod() {
   const snapshot = {};
   const changed = [];
 
-  for (const route of Object.keys(ROUTE_SOURCE_FILES).sort()) {
-    const files = asFileList(ROUTE_SOURCE_FILES[route]);
-    const hash = hashRouteSources(files);
+  const trackedRoutes = getTrackedRoutes();
+  for (const route of trackedRoutes) {
+    const hash = getRouteHash(route);
     const current = previous[route];
 
     if (hash === null) {
@@ -153,14 +176,15 @@ function updatePageLastmod() {
     }
 
     const lastmod = current === undefined
-      ? (shallow ? nowIso() : (gitFileLastmod(files[0]) || nowIso()))
+      ? (shallow ? nowIso() : (gitFileLastmod(getRouteFirstSourceFile(route)) || nowIso()))
       : nowIso();
     snapshot[route] = { lastmod, hash };
     changed.push(`${route} (${current === undefined ? (shallow ? 'seeded from now' : 'seeded from git') : 'source hash changed'})`);
   }
 
+  const trackedRouteSet = new Set(trackedRoutes);
   for (const route of Object.keys(previous).sort()) {
-    if (!Object.prototype.hasOwnProperty.call(ROUTE_SOURCE_FILES, route)) {
+    if (!trackedRouteSet.has(route)) {
       changed.push(`${route} (removed from map)`);
     }
   }
@@ -177,9 +201,9 @@ function updatePageLastmod() {
 function checkPageLastmod() {
   const previous = readPreviousSnapshot();
   const stale = [];
-  for (const route of Object.keys(ROUTE_SOURCE_FILES).sort()) {
-    const files = asFileList(ROUTE_SOURCE_FILES[route]);
-    if (!snapshotIsFresh(previous[route], hashRouteSources(files))) stale.push(route);
+  const trackedRoutes = getTrackedRoutes();
+  for (const route of trackedRoutes) {
+    if (!snapshotIsFresh(previous[route], getRouteHash(route))) stale.push(route);
   }
 
   if (stale.length) {
@@ -187,7 +211,7 @@ function checkPageLastmod() {
     return false;
   }
 
-  console.log(`[sitemap:check] OK: ${Object.keys(ROUTE_SOURCE_FILES).length} route snapshot(s) fresh`);
+  console.log(`[sitemap:check] OK: ${trackedRoutes.length} route snapshot(s) fresh`);
   return true;
 }
 
@@ -204,4 +228,11 @@ if (require.main === module) {
   }
 }
 
-module.exports = { ROUTE_SOURCE_FILES, PAGE_LASTMOD_FILE, hashRouteSources, snapshotIsFresh };
+module.exports = {
+  ROUTE_SOURCE_FILES,
+  PAGE_LASTMOD_FILE,
+  hashRouteSources,
+  snapshotIsFresh,
+  getTrackedRoutes,
+  getRouteHash,
+};

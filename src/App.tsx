@@ -5,6 +5,7 @@ import { TeonoxStorySections } from './components/TeonoxStorySections';
 import { LearningMethodologySection } from './components/LearningMethodologySection';
 import { trackPageView } from './utils/analytics';
 import { trackMetaPageView } from './utils/metaPixel';
+import { isPublishedLandingPageRoute } from './utils/landingPages';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { ToolsSection } from './components/ToolsSection';
 import { ProgramsSection } from './components/ProgramsSection';
@@ -330,8 +331,14 @@ export default function App() {
         window.location.replace('/programmes');
         return;
       }
-      // Standalone landing page: hand off to the server-rendered document.
-      if (normalizePath(path) === '/marketing-uncovered') {
+      // Registry-backed standalone landing pages are full documents, not SPA routes.
+      const normalizedLandingPath = normalizePath(path);
+      if (isPublishedLandingPageRoute(normalizedLandingPath)) {
+        window.location.assign(`${normalizedLandingPath}${anchor ? `#${anchor}` : ''}`);
+        return;
+      }
+      // Legacy standalone landing page: hand off to the server-rendered document.
+      if (normalizedLandingPath === '/marketing-uncovered') {
         window.location.assign('/marketing-uncovered');
         return;
       }
