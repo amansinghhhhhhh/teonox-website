@@ -1,3 +1,13 @@
 {
-  "pages": {}
+  "pages": {
+    "performance-marketing-workshop": {
+      "status": "published",
+      "route": "/performance-marketing-workshop",
+      "title": "Performance Marketing Workshop | TEONOX",
+      "description": "Master advanced Meta and Google Ads strategy, tracking, funnels and international client acquisition in TEONOX's 45-day Performance Marketing 2.0 workshop.",
+      "indexable": true,
+      "priority": "0.5",
+      "changefreq": "monthly"
+    }
+  }
 }

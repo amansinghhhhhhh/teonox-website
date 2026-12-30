@@ -33,12 +33,14 @@ async function main() {
       root: page.sourceDir,
       base: `${page.route}/`,
       publicDir: false,
+      envDir: landingPages.ROOT,
       appType: 'mpa',
       plugins: [pluginModule.landingPageBuildPlugin(page.slug)],
       build: {
         outDir,
         emptyOutDir: true,
         assetsDir: 'assets',
+        assetsInlineLimit: 0,
         target: 'es2022',
         sourcemap: false,
         rollupOptions: {

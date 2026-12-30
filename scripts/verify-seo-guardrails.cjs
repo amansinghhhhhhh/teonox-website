@@ -127,6 +127,119 @@ function listGeneratedBlogPages() {
   return pages;
 }
 
+function listCharacterAssetFiles(directory) {
+  if (!fs.existsSync(directory) || !fs.statSync(directory).isDirectory()) return [];
+  return fs.readdirSync(directory);
+}
+
+function checkPerformanceMarketingWorkshopParity(page, sourceHtml, builtHtml) {
+  const sourceLabel = `${page.relativeSourceDir}/index.html`;
+  const builtLabel = `dist${page.route}/index.html`;
+  const expectedIds = Array.from({ length: 50 }, (_, index) => String(index + 2).padStart(2, '0'));
+
+  if (sourceHtml != null) {
+    expectSourceMatchCount(sourceLabel, sourceHtml, /\bhref\s*=\s*["']#/g, 0, 'hash anchor hrefs');
+    const scrollTargets = [...sourceHtml.matchAll(/data-scroll-target="([^"]+)"/g)].map((match) => match[1]);
+    if (scrollTargets.length === 0) {
+      fail(`${sourceLabel}: expected data-scroll-target navigation buttons`);
+    }
+    for (const targetId of new Set(scrollTargets)) {
+      if (!sourceHtml.includes(`id="${targetId}"`)) {
+        fail(`${sourceLabel}: data-scroll-target="${targetId}" has no matching id`);
+      }
+    }
+    expectAbsent(sourceLabel, sourceHtml, 'data:image/', 'inline raster data URI');
+    expectAbsent(sourceLabel, sourceHtml, 'data:font/', 'inline font data URI');
+    expectAbsent(sourceLabel, sourceHtml, 'teonox-character-animations', 'legacy inline animation payload');
+    const sourceCharacterIds = [...sourceHtml.matchAll(/data-character-gif="([^"]+)"/g)]
+      .map((match) => match[1])
+      .sort();
+    if (JSON.stringify(sourceCharacterIds) !== JSON.stringify(expectedIds)) {
+      fail(`${sourceLabel}: expected data-character-gif IDs 02–51 exactly once each`);
+    }
+  }
+
+  if (builtHtml == null) return;
+
+  expectSourceMatchCount(builtLabel, builtHtml, /\bhref\s*=\s*["']#/g, 0, 'hash anchor hrefs');
+  expectAbsent(builtLabel, builtHtml, 'data:image/', 'inline raster data URI');
+  expectAbsent(builtLabel, builtHtml, 'data:font/', 'inline font data URI');
+  expectAbsent(builtLabel, builtHtml, '<style', 'inline style tag');
+  expectAbsent(builtLabel, builtHtml, 'teonox-character-animations', 'legacy inline animation payload');
+
+  const sourceScrollTargetCount = sourceHtml
+    ? (sourceHtml.match(/data-scroll-target=/g) || []).length
+    : null;
+  const builtScrollTargetCount = (builtHtml.match(/data-scroll-target=/g) || []).length;
+  if (sourceScrollTargetCount !== null && builtScrollTargetCount !== sourceScrollTargetCount) {
+    fail(`${builtLabel}: data-scroll-target count (${builtScrollTargetCount}) does not match source (${sourceScrollTargetCount})`);
+  }
+
+  const builtCharacterIds = [...builtHtml.matchAll(/data-character-gif="([^"]+)"/g)]
+    .map((match) => match[1])
+    .sort();
+  if (JSON.stringify(builtCharacterIds) !== JSON.stringify(expectedIds)) {
+    fail(`${builtLabel}: expected data-character-gif IDs 02–51 exactly once each`);
+  }
+
+  const builtPosterRefs = [...new Set([...builtHtml.matchAll(/assets\/character-(\d{2})-poster-[^"'()\s]+\.webp/g)].map((match) => match[1]))]
+    .sort();
+  if (JSON.stringify(builtPosterRefs) !== JSON.stringify(expectedIds)) {
+    fail(`${builtLabel}: expected built references to all 50 poster WebP files`);
+  }
+
+  if (!/<script\b[^>]*type="module"[^>]*src="\/performance-marketing-workshop\/assets\/[^"]+\.js"/.test(builtHtml)) {
+    fail(`${builtLabel}: missing built module script under /performance-marketing-workshop/assets/`);
+  }
+  if (!/<link\b[^>]*rel="stylesheet"[^>]*href="\/performance-marketing-workshop\/assets\/[^"]+\.css"/.test(builtHtml)) {
+    fail(`${builtLabel}: missing built stylesheet under /performance-marketing-workshop/assets/`);
+  }
+
+  const assetDirectory = path.join(DIST, 'performance-marketing-workshop', 'assets');
+  const assetFiles = listCharacterAssetFiles(assetDirectory);
+  const posterFiles = new Set();
+  const animationFiles = new Set();
+  for (const file of assetFiles) {
+    const posterMatch = file.match(/^character-(\d{2})-poster-[^/]+\.webp$/);
+    if (posterMatch) {
+      posterFiles.add(posterMatch[1]);
+      continue;
+    }
+    const animationMatch = file.match(/^character-(\d{2})-[^/]+\.webp$/);
+    if (animationMatch) animationFiles.add(animationMatch[1]);
+  }
+  for (const id of expectedIds) {
+    if (!posterFiles.has(id)) fail(`Missing built poster WebP for character ${id} under dist/performance-marketing-workshop/assets/`);
+    if (!animationFiles.has(id)) fail(`Missing built animated WebP for character ${id} under dist/performance-marketing-workshop/assets/`);
+  }
+}
+
+function checkIndexableLandingPageSitemapParity(page) {
+  if (!page.indexable) return;
+
+  const expectedLoc = `<loc>${page.publicUrl}</loc>`;
+  for (const relativePath of ['dist/sitemap.xml', 'public/sitemap.xml']) {
+    const sitemapXml = read(relativePath);
+    if (sitemapXml == null) continue;
+    expectExactlyOnce(relativePath, sitemapXml, expectedLoc, 'indexable landing page sitemap entry');
+    expectAbsent(relativePath, sitemapXml, `${page.publicUrl}/`, 'trailing-slash landing page sitemap entry');
+  }
+
+  const snapshotSource = read('src/data/pageLastmod.json');
+  if (snapshotSource != null) {
+    try {
+      const snapshot = JSON.parse(snapshotSource);
+      const entry = snapshot && snapshot[page.route];
+      const expectedHash = landingPageLib.hashLandingPageSources(page);
+      if (!entry || entry.hash !== expectedHash || !entry.lastmod) {
+        fail(`src/data/pageLastmod.json: stale or missing lastmod snapshot for ${page.route}; run npm run sitemap:dates`);
+      }
+    } catch (error) {
+      fail(`src/data/pageLastmod.json is invalid JSON: ${error.message}`);
+    }
+  }
+}
+
 function extractJsonLdBlocks(html) {
   const pattern = /<script\b([^>]*)type=["']application\/ld\+json["']([^>]*)>([\s\S]*?)<\/script>/gi;
   const blocks = [];
@@ -315,6 +428,11 @@ for (const page of REGISTERED_LANDING_PAGES) {
   if (profileMatch) {
     expectExactlyOnce(builtRelativePath, builtHtml, profileMatch[0], 'canonical organization JSON-LD');
   }
+
+  if (page.slug === 'performance-marketing-workshop') {
+    checkPerformanceMarketingWorkshopParity(page, sourceHtml, builtHtml);
+  }
+  checkIndexableLandingPageSitemapParity(page);
 }
 
 // Canonical URL trailing-slash check on dist HTML files

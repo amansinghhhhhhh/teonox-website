@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
+<svg width="800px" height="800px" viewBox="0 -13 256 256" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="xMidYMid"><defs><filter id="pencil-edge" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="17" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter><pattern id="pencil-hatch" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(-27)"><path d="M0 2H8 M0 6H8" stroke="#fff" stroke-width=".8" opacity=".4"/></pattern></defs><defs><g id="original-symbol">
+    <g>
+				<path d="M5.888,166.405103 L90.88,20.9 C101.676138,27.2558621 156.115862,57.3844138 164.908138,63.1135172 L79.9161379,208.627448 C70.6206897,220.906621 -5.888,185.040138 5.888,166.396276 L5.888,166.405103 Z" fill="#FBBC04">
+
+</path>
+				<path d="M250.084224,166.401789 L165.092224,20.9055131 C153.210293,1.13172 127.619121,-6.05393517 106.600638,5.62496138 C85.582155,17.3038579 79.182155,42.4624786 91.0640861,63.1190303 L176.056086,208.632961 C187.938017,228.397927 213.52919,235.583582 234.547672,223.904686 C254.648086,212.225789 261.966155,186.175582 250.084224,166.419444 L250.084224,166.401789 Z" fill="#4285F4">
+
+</path>
+				<ellipse fill="#34A853" cx="42.6637241" cy="187.924414" rx="42.6637241" ry="41.6044138">
+
+</ellipse>
+    </g>
+</g><mask id="original-silhouette" maskUnits="userSpaceOnUse" x="0" y="-13" width="256" height="256" style="mask-type:alpha"><use href="#original-symbol" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#original-symbol"/></mask></defs><g filter="url(#pencil-edge)"><use href="#original-symbol" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#original-symbol"/><rect x="0" y="-13" width="256" height="256" fill="url(#pencil-hatch)" mask="url(#original-silhouette)"/></g></svg>
