@@ -412,6 +412,28 @@ function stableValue(value) {
   return value;
 }
 
+const TEXT_HASH_EXTENSIONS = new Set([
+  '.css',
+  '.html',
+  '.js',
+  '.json',
+  '.md',
+  '.mjs',
+  '.svg',
+  '.txt',
+  '.xml',
+]);
+
+function hashFileContent(file) {
+  const extension = path.extname(file).toLowerCase();
+  if (!TEXT_HASH_EXTENSIONS.has(extension)) return fs.readFileSync(file);
+  const normalized = fs
+    .readFileSync(file, 'utf8')
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n/g, '\n');
+  return Buffer.from(normalized, 'utf8');
+}
+
 function hashLandingPageSources(page) {
   const hash = crypto.createHash('sha256');
   hash.update('registry\n');
@@ -425,7 +447,7 @@ function hashLandingPageSources(page) {
     for (const file of listFilesRecursive(directory)) {
       const relative = toPosix(path.relative(ROOT, file));
       hash.update(`${label}:${relative}\n`);
-      hash.update(fs.readFileSync(file));
+      hash.update(hashFileContent(file));
       hash.update('\n');
     }
   }
